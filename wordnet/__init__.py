@@ -1,0 +1,1 @@
+"""WordNet module: links words to synsets and compares synsets."""

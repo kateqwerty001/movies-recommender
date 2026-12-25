@@ -1,0 +1,1 @@
+"""Data module: SPARQL queries to Wikidata and the local RDF store."""
