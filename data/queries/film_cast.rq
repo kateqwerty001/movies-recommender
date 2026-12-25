@@ -1,0 +1,13 @@
+# Actors of the given films with their popularity (site links).
+# Python keeps the TOP_CAST most popular actors of each film (see config.py).
+SELECT ?film ?property ?actor ?label ?sitelinks WHERE {
+  VALUES ?film { {{films}} }
+  VALUES ?property { {{properties}} }
+  ?film ?property ?actor .
+  ?actor wikibase:sitelinks ?sitelinks .
+  OPTIONAL { ?actor rdfs:label ?english . FILTER(LANG(?english) = "en") }
+  OPTIONAL { ?actor rdfs:label ?shared . FILTER(LANG(?shared) = "mul") }
+  BIND(COALESCE(?english, ?shared) AS ?label)
+  FILTER(BOUND(?label))
+}
+ORDER BY ?film DESC(?sitelinks)

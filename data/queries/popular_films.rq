@@ -1,9 +1,9 @@
 # The most popular films on Wikidata (by number of site links).
 #
-# Direct instances of: film (Q11424) and animated film (Q202866).
+# Types come from FILM_TYPES in config.py, the limit from MAX_FILMS.
 
 SELECT DISTINCT ?film ?sitelinks WHERE {
-  VALUES ?type { wd:Q11424 wd:Q202866 }
+  VALUES ?type { {{types}} }
   ?film wdt:P31 ?type ;
         wikibase:sitelinks ?sitelinks .
 }

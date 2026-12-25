@@ -1,4 +1,5 @@
 # Fields collected for each film by this script:
+#   type (P31)       film or animated film (types from FILM_TYPES in config.py)
 #   label            name (English, or shared by many languages)
 #   description      short English description
 #   title (P1476)    original title
@@ -8,7 +9,7 @@
 #   Wikipedia        English article title
 
 CONSTRUCT {
-  ?film wdt:P31 wd:Q11424 ;
+  ?film wdt:P31 ?type ;
         wikibase:sitelinks ?sitelinks ;
         rdfs:label ?label ;
         schema:description ?description ;
@@ -21,7 +22,9 @@ CONSTRUCT {
 }
 WHERE {
   VALUES ?film { {{films}} }
-  ?film wikibase:sitelinks ?sitelinks .
+  VALUES ?type { {{types}} }
+  ?film wdt:P31 ?type ;
+        wikibase:sitelinks ?sitelinks .
 
   OPTIONAL { ?film rdfs:label ?english . FILTER(LANG(?english) = "en") }
   OPTIONAL { ?film rdfs:label ?shared . FILTER(LANG(?shared) = "mul") }

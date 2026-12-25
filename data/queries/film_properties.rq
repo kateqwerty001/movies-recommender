@@ -1,0 +1,16 @@
+# Properties of films that point to other Wikidata items (genre, director, ...)
+# with the English names of those items.
+
+CONSTRUCT {
+  ?film ?property ?value .
+  ?value rdfs:label ?label .
+}
+WHERE {
+  VALUES ?film { {{films}} }
+  VALUES ?property { {{properties}} }
+  ?film ?property ?value .
+  OPTIONAL { ?value rdfs:label ?english . FILTER(LANG(?english) = "en") }
+  OPTIONAL { ?value rdfs:label ?shared . FILTER(LANG(?shared) = "mul") }
+  BIND(COALESCE(?english, ?shared) AS ?label)
+  FILTER(BOUND(?label))
+}
