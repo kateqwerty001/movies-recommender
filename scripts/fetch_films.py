@@ -12,6 +12,7 @@ import config
 from data import wikidata_client as wikidata
 
 FILMS_PER_QUERY = 50
+SAVE_EVERY = 10
 TYPES = " ".join(config.FILM_TYPES)
 
 
@@ -22,12 +23,13 @@ def main() -> None:
     save_list(rows)
 
     graph = Graph()
-    for start in range(0, len(films), FILMS_PER_QUERY):
+    for number, start in enumerate(range(0, len(films), FILMS_PER_QUERY), start=1):
         graph += download(films[start:start + FILMS_PER_QUERY])
         done = min(start + FILMS_PER_QUERY, len(films))
         print(f"{done}/{len(films)} films ({done / len(films):.0%}), {len(graph)} triples")
+        if number % SAVE_EVERY == 0:
+            graph.serialize(config.FILMS_FILE, format="turtle")
 
-    config.STORAGE.mkdir(exist_ok=True)
     graph.serialize(config.FILMS_FILE, format="turtle")
     print(f"Saved to {config.FILMS_FILE}")
 
@@ -71,7 +73,7 @@ def top_cast(names: str) -> Graph:
     rows = wikidata.select(wikidata.load_query(
         "film_cast", films=names, properties=" ".join(config.CAST_PROPERTIES.values())))
     graph, taken = Graph(), Counter()
-    for row in rows:  # sorted by film, then by the popularity of the actor
+    for row in rows:
         key = (row["film"], row["property"])
         if taken[key] < config.TOP_CAST:
             taken[key] += 1

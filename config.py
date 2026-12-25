@@ -3,7 +3,7 @@ from pathlib import Path
 
 # --- Which films to download from Wikidata ---------------------------------
 
-FILM_TYPES = ["wd:Q11424", "wd:Q202866"]    # film, animated film
+FILM_TYPES = ["wd:Q11424", "wd:Q202866", "wd:Q5398426"]    # film, animated film, television series
 MAX_FILMS = 10_000
 
 # --- Which properties to download ------------------------------------------
@@ -47,4 +47,4 @@ GENERAL_PROPERTIES = {
 
 STORAGE = Path(__file__).parent / "storage"
 FILMS_FILE = STORAGE / "films.ttl"
-FILMS_LIST = STORAGE / "films.csv"    # names of the selected films
+FILMS_LIST = STORAGE / "films.csv"

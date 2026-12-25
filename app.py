@@ -3,8 +3,8 @@ import streamlit as st
 
 TOP_N = 5  # always show the 5 best recommendations
 
-st.set_page_config(page_title="Movie recommender", page_icon="🎬")
-st.title("🎬 Movie recommender")
+st.set_page_config(page_title="Film & Cartoons & Series Recommender", page_icon="🎬")
+st.title("🎬 Film & Cartoons & Series Recommender")
 
 description = st.text_area(
     "Describe the film you would like to watch",

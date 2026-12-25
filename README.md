@@ -1,4 +1,4 @@
-# WordNet-Powered Movie Recommender
+# WordNet-Powered Film & Cartoons & Series Recommender
 
 Describe a film in your own words and get 3 to 10 recommendations.
 
