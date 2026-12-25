@@ -1,0 +1,7 @@
+# English names of the given films.
+SELECT ?film ?label WHERE {
+  VALUES ?film { {{films}} }
+  OPTIONAL { ?film rdfs:label ?english . FILTER(LANG(?english) = "en") }
+  OPTIONAL { ?film rdfs:label ?shared . FILTER(LANG(?shared) = "mul") }
+  BIND(COALESCE(?english, ?shared) AS ?label)
+}

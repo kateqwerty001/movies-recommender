@@ -1,4 +1,5 @@
 """Settings of the whole program in one place."""
+from pathlib import Path
 
 # --- Which films to download from Wikidata ---------------------------------
 
@@ -41,3 +42,9 @@ GENERAL_PROPERTIES = {
     "filming location": "wdt:P915",
     "colour": "wdt:P462",
 }
+
+# --- Files -----------------------------------------------------------------
+
+STORAGE = Path(__file__).parent / "storage"
+FILMS_FILE = STORAGE / "films.ttl"
+FILMS_LIST = STORAGE / "films.csv"    # names of the selected films
