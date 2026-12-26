@@ -48,3 +48,6 @@ GENERAL_PROPERTIES = {
 STORAGE = Path(__file__).parent / "storage"
 FILMS_FILE = STORAGE / "films.ttl"
 FILMS_LIST = STORAGE / "films.csv"
+
+DESCRIPTIONS_FILE = STORAGE / "descriptions.ttl"    # Wikipedia introductions (ex:extract)
+EX = "http://example.org/movies/"                  # our own properties, e.g. EX + "extract"
