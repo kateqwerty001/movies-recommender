@@ -78,4 +78,6 @@ FILMS_CSV_FILE = STORAGE / "films.csv"
 
 DESCRIPTIONS_GRAPH_FILE = STORAGE / "descriptions.ttl"    # Wikipedia introductions (ex:extract)
 OUR_NAMESPACE = "http://example.org/movies/"                  # our own properties, e.g. OUR_NAMESPACE + "extract"
+USERS_NAMESPACE = "http://example.org/users/"
 PROFILES_JSON_FILE = STORAGE / "profiles.json"
+USERS_GRAPH_FILE = STORAGE / "users.ttl"

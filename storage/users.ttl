@@ -1,0 +1,233 @@
+@prefix ex: <http://example.org/movies/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+<http://example.org/users/binge_bingley> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q130585>,
+        <http://www.wikidata.org/entity/Q152178>,
+        <http://www.wikidata.org/entity/Q189267>,
+        <http://www.wikidata.org/entity/Q223977>,
+        <http://www.wikidata.org/entity/Q23001951>,
+        <http://www.wikidata.org/entity/Q232737>,
+        <http://www.wikidata.org/entity/Q23567>,
+        <http://www.wikidata.org/entity/Q23628>,
+        <http://www.wikidata.org/entity/Q438406>,
+        <http://www.wikidata.org/entity/Q8539> ;
+    ex:likes <http://www.wikidata.org/entity/Q1079>,
+        <http://www.wikidata.org/entity/Q17572811>,
+        <http://www.wikidata.org/entity/Q19798734>,
+        <http://www.wikidata.org/entity/Q23572>,
+        <http://www.wikidata.org/entity/Q28443710>,
+        <http://www.wikidata.org/entity/Q3330940>,
+        <http://www.wikidata.org/entity/Q47500433>,
+        <http://www.wikidata.org/entity/Q558112>,
+        <http://www.wikidata.org/entity/Q56876444>,
+        <http://www.wikidata.org/entity/Q79784> ;
+    foaf:name "Binge Bingley" .
+
+<http://example.org/users/captain_nebula> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q107167>,
+        <http://www.wikidata.org/entity/Q188850>,
+        <http://www.wikidata.org/entity/Q190588>,
+        <http://www.wikidata.org/entity/Q200672>,
+        <http://www.wikidata.org/entity/Q207954>,
+        <http://www.wikidata.org/entity/Q20856802>,
+        <http://www.wikidata.org/entity/Q223374>,
+        <http://www.wikidata.org/entity/Q253978>,
+        <http://www.wikidata.org/entity/Q270385>,
+        <http://www.wikidata.org/entity/Q752313> ;
+    ex:likes <http://www.wikidata.org/entity/Q103569>,
+        <http://www.wikidata.org/entity/Q104814>,
+        <http://www.wikidata.org/entity/Q1187607>,
+        <http://www.wikidata.org/entity/Q13417189>,
+        <http://www.wikidata.org/entity/Q17738>,
+        <http://www.wikidata.org/entity/Q184843>,
+        <http://www.wikidata.org/entity/Q18547944>,
+        <http://www.wikidata.org/entity/Q20382729>,
+        <http://www.wikidata.org/entity/Q2579784>,
+        <http://www.wikidata.org/entity/Q83495> ;
+    foaf:name "Captain Nebula" .
+
+<http://example.org/users/count_dreadful> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q132863>,
+        <http://www.wikidata.org/entity/Q171048>,
+        <http://www.wikidata.org/entity/Q179673>,
+        <http://www.wikidata.org/entity/Q18647981>,
+        <http://www.wikidata.org/entity/Q188439>,
+        <http://www.wikidata.org/entity/Q191753>,
+        <http://www.wikidata.org/entity/Q215518>,
+        <http://www.wikidata.org/entity/Q246283>,
+        <http://www.wikidata.org/entity/Q483815>,
+        <http://www.wikidata.org/entity/Q5815826> ;
+    ex:likes <http://www.wikidata.org/entity/Q122713>,
+        <http://www.wikidata.org/entity/Q186341>,
+        <http://www.wikidata.org/entity/Q212804>,
+        <http://www.wikidata.org/entity/Q221103>,
+        <http://www.wikidata.org/entity/Q25136235>,
+        <http://www.wikidata.org/entity/Q27411>,
+        <http://www.wikidata.org/entity/Q274167>,
+        <http://www.wikidata.org/entity/Q329434>,
+        <http://www.wikidata.org/entity/Q47524071>,
+        <http://www.wikidata.org/entity/Q5540479> ;
+    foaf:name "Count Dreadful" .
+
+<http://example.org/users/giggles_mcfunny> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q150804>,
+        <http://www.wikidata.org/entity/Q182692>,
+        <http://www.wikidata.org/entity/Q186341>,
+        <http://www.wikidata.org/entity/Q190643>,
+        <http://www.wikidata.org/entity/Q221384>,
+        <http://www.wikidata.org/entity/Q223884>,
+        <http://www.wikidata.org/entity/Q47524071>,
+        <http://www.wikidata.org/entity/Q483941>,
+        <http://www.wikidata.org/entity/Q486239>,
+        <http://www.wikidata.org/entity/Q487181> ;
+    ex:likes <http://www.wikidata.org/entity/Q105031>,
+        <http://www.wikidata.org/entity/Q108745>,
+        <http://www.wikidata.org/entity/Q125908027>,
+        <http://www.wikidata.org/entity/Q219315>,
+        <http://www.wikidata.org/entity/Q462418>,
+        <http://www.wikidata.org/entity/Q467076>,
+        <http://www.wikidata.org/entity/Q488655>,
+        <http://www.wikidata.org/entity/Q498906>,
+        <http://www.wikidata.org/entity/Q679611>,
+        <http://www.wikidata.org/entity/Q837264> ;
+    foaf:name "Giggles McFunny" .
+
+<http://example.org/users/grandpa_reel> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q13417189>,
+        <http://www.wikidata.org/entity/Q155476>,
+        <http://www.wikidata.org/entity/Q171453>,
+        <http://www.wikidata.org/entity/Q192724>,
+        <http://www.wikidata.org/entity/Q19347291>,
+        <http://www.wikidata.org/entity/Q217020>,
+        <http://www.wikidata.org/entity/Q23780734>,
+        <http://www.wikidata.org/entity/Q24871>,
+        <http://www.wikidata.org/entity/Q5887360>,
+        <http://www.wikidata.org/entity/Q83495> ;
+    ex:likes <http://www.wikidata.org/entity/Q132689>,
+        <http://www.wikidata.org/entity/Q163038>,
+        <http://www.wikidata.org/entity/Q190086>,
+        <http://www.wikidata.org/entity/Q193570>,
+        <http://www.wikidata.org/entity/Q202548>,
+        <http://www.wikidata.org/entity/Q2345>,
+        <http://www.wikidata.org/entity/Q24815>,
+        <http://www.wikidata.org/entity/Q271830>,
+        <http://www.wikidata.org/entity/Q309153>,
+        <http://www.wikidata.org/entity/Q34414> ;
+    foaf:name "Grandpa Reel" .
+
+<http://example.org/users/inspector_cliffhanger> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q129193>,
+        <http://www.wikidata.org/entity/Q13619743>,
+        <http://www.wikidata.org/entity/Q171048>,
+        <http://www.wikidata.org/entity/Q174555>,
+        <http://www.wikidata.org/entity/Q182153>,
+        <http://www.wikidata.org/entity/Q246283>,
+        <http://www.wikidata.org/entity/Q305250>,
+        <http://www.wikidata.org/entity/Q36479>,
+        <http://www.wikidata.org/entity/Q4447>,
+        <http://www.wikidata.org/entity/Q483815> ;
+    ex:likes <http://www.wikidata.org/entity/Q133654>,
+        <http://www.wikidata.org/entity/Q14920425>,
+        <http://www.wikidata.org/entity/Q190525>,
+        <http://www.wikidata.org/entity/Q210364>,
+        <http://www.wikidata.org/entity/Q218172>,
+        <http://www.wikidata.org/entity/Q3404003>,
+        <http://www.wikidata.org/entity/Q34414>,
+        <http://www.wikidata.org/entity/Q46551>,
+        <http://www.wikidata.org/entity/Q57982486>,
+        <http://www.wikidata.org/entity/Q644987> ;
+    foaf:name "Inspector Cliffhanger" .
+
+<http://example.org/users/princess_pixel> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q122713>,
+        <http://www.wikidata.org/entity/Q189505>,
+        <http://www.wikidata.org/entity/Q221103>,
+        <http://www.wikidata.org/entity/Q27411>,
+        <http://www.wikidata.org/entity/Q274167>,
+        <http://www.wikidata.org/entity/Q327604>,
+        <http://www.wikidata.org/entity/Q329434>,
+        <http://www.wikidata.org/entity/Q486239>,
+        <http://www.wikidata.org/entity/Q5540479>,
+        <http://www.wikidata.org/entity/Q886597> ;
+    ex:likes <http://www.wikidata.org/entity/Q132863>,
+        <http://www.wikidata.org/entity/Q15270647>,
+        <http://www.wikidata.org/entity/Q179673>,
+        <http://www.wikidata.org/entity/Q18647981>,
+        <http://www.wikidata.org/entity/Q188439>,
+        <http://www.wikidata.org/entity/Q190135>,
+        <http://www.wikidata.org/entity/Q215518>,
+        <http://www.wikidata.org/entity/Q246283>,
+        <http://www.wikidata.org/entity/Q483815>,
+        <http://www.wikidata.org/entity/Q5815826> ;
+    foaf:name "Princess Pixel" .
+
+<http://example.org/users/rosie_romance> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q103569>,
+        <http://www.wikidata.org/entity/Q105598>,
+        <http://www.wikidata.org/entity/Q110138>,
+        <http://www.wikidata.org/entity/Q162255>,
+        <http://www.wikidata.org/entity/Q165817>,
+        <http://www.wikidata.org/entity/Q1757288>,
+        <http://www.wikidata.org/entity/Q190643>,
+        <http://www.wikidata.org/entity/Q243439>,
+        <http://www.wikidata.org/entity/Q486239>,
+        <http://www.wikidata.org/entity/Q83495> ;
+    ex:likes <http://www.wikidata.org/entity/Q107167>,
+        <http://www.wikidata.org/entity/Q190588>,
+        <http://www.wikidata.org/entity/Q200672>,
+        <http://www.wikidata.org/entity/Q207954>,
+        <http://www.wikidata.org/entity/Q20856802>,
+        <http://www.wikidata.org/entity/Q223374>,
+        <http://www.wikidata.org/entity/Q253978>,
+        <http://www.wikidata.org/entity/Q270385>,
+        <http://www.wikidata.org/entity/Q44578>,
+        <http://www.wikidata.org/entity/Q752313> ;
+    foaf:name "Rosie Romance" .
+
+<http://example.org/users/sergeant_salvo> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q107167>,
+        <http://www.wikidata.org/entity/Q188439>,
+        <http://www.wikidata.org/entity/Q188850>,
+        <http://www.wikidata.org/entity/Q190588>,
+        <http://www.wikidata.org/entity/Q200672>,
+        <http://www.wikidata.org/entity/Q207954>,
+        <http://www.wikidata.org/entity/Q20856802>,
+        <http://www.wikidata.org/entity/Q223374>,
+        <http://www.wikidata.org/entity/Q246283>,
+        <http://www.wikidata.org/entity/Q752313> ;
+    ex:likes <http://www.wikidata.org/entity/Q105598>,
+        <http://www.wikidata.org/entity/Q110138>,
+        <http://www.wikidata.org/entity/Q162255>,
+        <http://www.wikidata.org/entity/Q165817>,
+        <http://www.wikidata.org/entity/Q1757288>,
+        <http://www.wikidata.org/entity/Q182692>,
+        <http://www.wikidata.org/entity/Q190643>,
+        <http://www.wikidata.org/entity/Q221384>,
+        <http://www.wikidata.org/entity/Q243439>,
+        <http://www.wikidata.org/entity/Q244963> ;
+    foaf:name "Sergeant Salvo" .
+
+<http://example.org/users/treasure_tilly> a foaf:Person ;
+    ex:dislikes <http://www.wikidata.org/entity/Q14920425>,
+        <http://www.wikidata.org/entity/Q150804>,
+        <http://www.wikidata.org/entity/Q186341>,
+        <http://www.wikidata.org/entity/Q190525>,
+        <http://www.wikidata.org/entity/Q218172>,
+        <http://www.wikidata.org/entity/Q223884>,
+        <http://www.wikidata.org/entity/Q47524071>,
+        <http://www.wikidata.org/entity/Q483941>,
+        <http://www.wikidata.org/entity/Q486239>,
+        <http://www.wikidata.org/entity/Q487181> ;
+    ex:likes <http://www.wikidata.org/entity/Q161087>,
+        <http://www.wikidata.org/entity/Q174284>,
+        <http://www.wikidata.org/entity/Q185658>,
+        <http://www.wikidata.org/entity/Q202508>,
+        <http://www.wikidata.org/entity/Q222939>,
+        <http://www.wikidata.org/entity/Q309366>,
+        <http://www.wikidata.org/entity/Q46717>,
+        <http://www.wikidata.org/entity/Q506418>,
+        <http://www.wikidata.org/entity/Q636043>,
+        <http://www.wikidata.org/entity/Q655133> ;
+    foaf:name "Treasure Tilly" .
+
