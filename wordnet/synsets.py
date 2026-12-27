@@ -15,6 +15,11 @@ def synset_of(word: str, part_of_speech: str) -> Synset | None:
     return found[0] if found else None
 
 
+def synset_by_name(name: str) -> Synset:
+    """The synset with this name, e.g. "ship.n.01"."""
+    return wordnet.synset(name)
+
+
 def synsets_of(words: list[tuple[str, str]]) -> list[Synset]:
     """The meanings of pairs (word, part of speech) as returned by text_analysis.keywords."""
     synsets = (synset_of(word, part_of_speech) for word, part_of_speech in words)

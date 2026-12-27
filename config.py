@@ -3,7 +3,8 @@ from pathlib import Path
 
 # --- Which films to download from Wikidata ---------------------------------
 
-FILM_TYPES_TO_DOWNLOAD = ["wd:Q11424", "wd:Q202866", "wd:Q5398426"]    # film, animated film, television series
+FILM_TYPE_NAMES = {"wd:Q11424": "film", "wd:Q202866": "animated film", "wd:Q5398426": "television series"}
+FILM_TYPES_TO_DOWNLOAD = list(FILM_TYPE_NAMES)
 MAX_FILMS_TO_DOWNLOAD = 10_000
 
 # --- Which properties to download ------------------------------------------
@@ -62,6 +63,11 @@ THEME_PROPERTY_NAMES = ["genre", "main subject", "narrative location", "fictiona
 SYNSETS_PER_PROFILE_PART = {"theme": 30, "intro": 15, "plot": 30}
 MAX_SHARE_OF_FILMS_WITH_SAME_SYNSET = 0.10
 NAME_ENDINGS_TO_CUT = (" television series", " series", " films", " film")
+
+# --- Recommendations --------------------------------------------------------
+
+NUMBER_OF_RECOMMENDATIONS = 5
+PROFILE_PART_WEIGHTS = {"theme": 0.4, "intro": 0.2, "plot": 0.4}
 
 # --- Files -----------------------------------------------------------------
 

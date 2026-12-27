@@ -20,7 +20,7 @@ How a profile is made (for each film):
   4. Keep only the most important meanings: the ones met most often in the text.
      How many is set in config.SYNSETS_PER_PROFILE_PART.
 
-Saved to storage/profiles.json as {"Q103569": {"name": "Alien", "theme": ["horror.n.01", ...], "intro": [...], "plot": [...]}}.
+Saved to storage/profiles.json as {"Q103569": {"name": "Alien", "year": 1979, "kind": "film", "genres": [...], "theme": ["horror.n.01", ...], "intro": [...], "plot": [...]}}.
 Run:  python -m scripts.build_profiles          (all films, about 5 minutes)
       python -m scripts.build_profiles 100      (only the first 100, to try it out; overwrites the file!)
 """
@@ -38,6 +38,7 @@ from text_analysis import keywords
 from wordnet import synset_of
 
 WD = "http://www.wikidata.org/entity/"
+WDT = "http://www.wikidata.org/prop/direct/"
 EXTRACT = URIRef(config.OUR_NAMESPACE + "extract")
 PLOT = URIRef(config.OUR_NAMESPACE + "plot")
 PROPERTIES = config.STORY_PROPERTIES
@@ -66,6 +67,9 @@ def main() -> None:
     for film, parts in counts.items():
         profiles[str(film).replace(WD, "")] = {
             "name": str(films.value(film, RDFS.label)),
+            "year": year_of(films, film),
+            "kind": kind_of(films, film),
+            "genres": names_of(films, film, "genre"),
             "theme": important(parts["theme"], config.SYNSETS_PER_PROFILE_PART["theme"]),
             "intro": important(parts["intro"], config.SYNSETS_PER_PROFILE_PART["intro"], skip=common),
             "plot": important(parts["plot"], config.SYNSETS_PER_PROFILE_PART["plot"], skip=common),
@@ -86,12 +90,31 @@ def save(profiles: dict) -> None:
     os.replace(temporary, config.PROFILES_JSON_FILE)
 
 
+def year_of(films: Graph, film: URIRef) -> int | None:
+    """The earliest year of publication."""
+    years = [int(str(date)[:4]) for date in films.objects(film, URIRef(WDT + "P577"))]
+    return min(years) if years else None
+
+
+def kind_of(films: Graph, film: URIRef) -> str:
+    """film, animated film or television series (an animated film is also a film: the last one wins)."""
+    kinds = [name for type_code, name in config.FILM_TYPE_NAMES.items()
+             if (film, URIRef(WDT + "P31"), URIRef(WD + type_code.split(":")[1])) in films]
+    return kinds[-1]
+
+
+def names_of(films: Graph, film: URIRef, property_name: str) -> list[str]:
+    """The names of the values of the property of the film, e.g. its genres."""
+    code = PROPERTIES[property_name].split(":")[1]
+    return sorted(str(films.value(value, RDFS.label, default="")) for value in films.objects(film, URIRef(WDT + code)))
+
+
 def theme_synsets(films: Graph, film: URIRef) -> list[Synset]:
     """The meanings of the genres, the main subjects, the places... of the film."""
     synsets = []
     for name in config.THEME_PROPERTY_NAMES:
         code = PROPERTIES[name].split(":")[1]
-        for value in films.objects(film, URIRef("http://www.wikidata.org/prop/direct/" + code)):
+        for value in films.objects(film, URIRef(WDT + code)):
             synsets += name_synsets(str(films.value(value, RDFS.label, default="")))
     return synsets
 
