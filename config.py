@@ -54,7 +54,8 @@ IGNORED_WORDS = {"film", "movie", "series", "episode", "season"}
 
 # --- How similar two meanings are --------------------------------------------
 
-MIN_SIMILARITY_OF_NOUNS_AND_VERBS = 0.7
+INFORMATION_CONTENT_FILE = "ic-brown.dat"
+MIN_SIMILARITY_OF_NOUNS_AND_VERBS = 0.9
 SIMILARITY_OF_SIMILAR_ADJECTIVES = 0.5
 
 # --- Film profiles ----------------------------------------------------------

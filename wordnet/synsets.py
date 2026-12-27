@@ -1,12 +1,13 @@
 """Meanings of words (WordNet synsets) and how similar they are."""
 from functools import lru_cache
 
-from nltk.corpus import wordnet
+from nltk.corpus import wordnet, wordnet_ic
 from nltk.corpus.reader.wordnet import Synset
 
 import config
 
-ADJECTIVES = "as"
+INFORMATION_CONTENT = wordnet_ic.ic(config.INFORMATION_CONTENT_FILE)    # how general each meaning is
+ADJECTIVES = "as"    # WordNet has two codes for adjectives: a and s (satellite)
 
 
 def synset_of(word: str, part_of_speech: str) -> Synset | None:
@@ -36,7 +37,7 @@ def similarity(first: Synset, second: Synset) -> float:
         return config.SIMILARITY_OF_SIMILAR_ADJECTIVES if similar else 0.0
     if first.pos() != second.pos():
         return 0.0
-    score = first.wup_similarity(second) or 0.0
+    score = max(0.0, first.lin_similarity(second, INFORMATION_CONTENT))
     return score if score >= config.MIN_SIMILARITY_OF_NOUNS_AND_VERBS else 0.0
 
 
