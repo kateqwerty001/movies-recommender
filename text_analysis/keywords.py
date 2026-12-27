@@ -14,8 +14,8 @@ def keywords(text: str) -> list[tuple[str, str]]:
     result = []
     for sentence in nltk.sent_tokenize(text):
         for word, tag in nltk.pos_tag(nltk.word_tokenize(sentence)):
-            part = config.KEEP_WORD_TAGS.get(tag[:2])
+            part = config.PART_OF_SPEECH_BY_TAG.get(tag[:2])
             word = word.lower()
-            if part and not tag.startswith(config.DROP_WORD_TAGS) and word.isalpha() and word not in STOP_WORDS:
+            if part and not tag.startswith(config.TAGS_OF_PROPER_NAMES) and word.isalpha() and word not in STOP_WORDS:
                 result.append((lemmatizer.lemmatize(word, part), part))
     return result

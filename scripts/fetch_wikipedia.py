@@ -21,18 +21,18 @@ API = "https://en.wikipedia.org/w/api.php"
 HEADERS = {"User-Agent": "movies-recommender (university project)"}
 ABOUT = URIRef("http://schema.org/about")
 NAME = URIRef("http://schema.org/name")
-EXTRACT = URIRef(config.EX + "extract")
-PLOT = URIRef(config.EX + "plot")
+EXTRACT = URIRef(config.OUR_NAMESPACE + "extract")
+PLOT = URIRef(config.OUR_NAMESPACE + "plot")
 PLOT_SECTION = re.compile(r"==\s*(Plot|Plot summary|Synopsis|Premise|Story|Summary)\s*==\n(.*?)(?=\n==[^=]|\Z)", re.S)
 
 
 def main() -> None:
-    films = Graph().parse(config.FILMS_FILE, format="turtle")
+    films = Graph().parse(config.FILMS_GRAPH_FILE, format="turtle")
     articles = [(film, str(films.value(page, NAME))) for page, film in films.subject_objects(ABOUT)]
 
     result = Graph()
-    if config.DESCRIPTIONS_FILE.exists():   # continue after a stop: keep what is already saved
-        result.parse(config.DESCRIPTIONS_FILE, format="turtle")
+    if config.DESCRIPTIONS_GRAPH_FILE.exists():   # continue after a stop: keep what is already saved
+        result.parse(config.DESCRIPTIONS_GRAPH_FILE, format="turtle")
     articles = [(film, title) for film, title in articles if (film, EXTRACT, None) not in result]
     print(f"{len(articles)} films to download")
 
@@ -49,15 +49,15 @@ def main() -> None:
 
     save(result)
     with_plot = len(list(result.subjects(PLOT, None)))
-    print(f"Saved to {config.DESCRIPTIONS_FILE}: {with_plot} plots, "
+    print(f"Saved to {config.DESCRIPTIONS_GRAPH_FILE}: {with_plot} plots, "
           f"{len(list(result.subjects(EXTRACT, None)))} introductions")
 
 
 def save(result: Graph) -> None:
     """Write to a temporary file first, so Ctrl+C during writing never leaves an empty file."""
-    temporary = config.DESCRIPTIONS_FILE.with_suffix(".tmp")
+    temporary = config.DESCRIPTIONS_GRAPH_FILE.with_suffix(".tmp")
     result.serialize(temporary, format="turtle")
-    os.replace(temporary, config.DESCRIPTIONS_FILE)
+    os.replace(temporary, config.DESCRIPTIONS_GRAPH_FILE)
 
 
 def download(title: str) -> tuple[str, str]:

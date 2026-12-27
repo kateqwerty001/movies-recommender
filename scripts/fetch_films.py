@@ -13,7 +13,7 @@ from data import wikidata_client as wikidata
 
 FILMS_PER_QUERY = 50
 SAVE_EVERY = 10
-TYPES = " ".join(config.FILM_TYPES)
+TYPES = " ".join(config.FILM_TYPES_TO_DOWNLOAD)
 
 
 def main() -> None:
@@ -28,16 +28,16 @@ def main() -> None:
         done = min(start + FILMS_PER_QUERY, len(films))
         print(f"{done}/{len(films)} films ({done / len(films):.0%}), {len(graph)} triples")
         if number % SAVE_EVERY == 0:
-            graph.serialize(config.FILMS_FILE, format="turtle")
+            graph.serialize(config.FILMS_GRAPH_FILE, format="turtle")
 
-    graph.serialize(config.FILMS_FILE, format="turtle")
-    print(f"Saved to {config.FILMS_FILE}")
+    graph.serialize(config.FILMS_GRAPH_FILE, format="turtle")
+    print(f"Saved to {config.FILMS_GRAPH_FILE}")
 
 
 def popular_films() -> list[dict]:
     """Return the most popular films: rows with film, sitelinks and label."""
     rows = wikidata.select(wikidata.load_query(
-        "popular_films", types=TYPES, limit=config.MAX_FILMS))
+        "popular_films", types=TYPES, limit=config.MAX_FILMS_TO_DOWNLOAD))
     labels = {}
     for start in range(0, len(rows), 500):
         names = " ".join("wd:" + row["film"].rsplit("/", 1)[-1] for row in rows[start:start + 500])
@@ -50,12 +50,12 @@ def popular_films() -> list[dict]:
 def save_list(rows: list[dict]) -> None:
     """Save the names of the selected films to storage/films.csv."""
     config.STORAGE.mkdir(exist_ok=True)
-    with open(config.FILMS_LIST, "w", newline="", encoding="utf-8") as file:
+    with open(config.FILMS_CSV_FILE, "w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow(["id", "title", "sitelinks"])
         for row in rows:
             writer.writerow([row["film"].rsplit("/", 1)[-1], row["label"], row["sitelinks"]])
-    print(f"Film list saved to {config.FILMS_LIST}")
+    print(f"Film list saved to {config.FILMS_CSV_FILE}")
 
 
 def download(films: list[str]) -> Graph:
@@ -69,13 +69,13 @@ def download(films: list[str]) -> Graph:
 
 
 def top_cast(names: str) -> Graph:
-    """Keep only the TOP_CAST most popular actors of each film."""
+    """Keep only the CAST_MEMBERS_PER_FILM most popular actors of each film."""
     rows = wikidata.select(wikidata.load_query(
         "film_cast", films=names, properties=" ".join(config.CAST_PROPERTIES.values())))
     graph, taken = Graph(), Counter()
     for row in rows:
         key = (row["film"], row["property"])
-        if taken[key] < config.TOP_CAST:
+        if taken[key] < config.CAST_MEMBERS_PER_FILM:
             taken[key] += 1
             actor = URIRef(row["actor"])
             graph.add((URIRef(row["film"]), URIRef(row["property"]), actor))

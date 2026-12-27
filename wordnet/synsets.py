@@ -28,11 +28,11 @@ def similarity(first: Synset, second: Synset) -> float:
         return 1.0
     if first.pos() in ADJECTIVES or second.pos() in ADJECTIVES:
         similar = second in first.similar_tos() or first in second.similar_tos()
-        return config.SIMILAR_ADJECTIVE_SIMILARITY if similar else 0.0
+        return config.SIMILARITY_OF_SIMILAR_ADJECTIVES if similar else 0.0
     if first.pos() != second.pos():
         return 0.0
     score = first.wup_similarity(second) or 0.0
-    return score if score >= config.MIN_SIMILARITY else 0.0
+    return score if score >= config.MIN_SIMILARITY_OF_NOUNS_AND_VERBS else 0.0
 
 
 def set_similarity(query: list[Synset], film: list[Synset]) -> float:

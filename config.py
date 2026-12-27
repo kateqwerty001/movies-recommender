@@ -3,8 +3,8 @@ from pathlib import Path
 
 # --- Which films to download from Wikidata ---------------------------------
 
-FILM_TYPES = ["wd:Q11424", "wd:Q202866", "wd:Q5398426"]    # film, animated film, television series
-MAX_FILMS = 10_000
+FILM_TYPES_TO_DOWNLOAD = ["wd:Q11424", "wd:Q202866", "wd:Q5398426"]    # film, animated film, television series
+MAX_FILMS_TO_DOWNLOAD = 10_000
 
 # --- Which properties to download ------------------------------------------
 
@@ -25,13 +25,13 @@ PEOPLE_PROPERTIES = {
     "composer": "wdt:P86",
 }
 
-# Actors are downloaded separately: only the TOP_CAST most popular ones per film
+# Actors are downloaded separately: only the CAST_MEMBERS_PER_FILM most popular ones per film
 # (by the number of site links of the actor).
 CAST_PROPERTIES = {
     "cast member": "wdt:P161",
     "voice actor": "wdt:P725",
 }
-TOP_CAST = 5
+CAST_MEMBERS_PER_FILM = 5
 
 GENERAL_PROPERTIES = {
     "original language": "wdt:P364",
@@ -47,20 +47,28 @@ GENERAL_PROPERTIES = {
 
 NOUN, VERB, ADJECTIVE = "n", "v", "a"
 
-KEEP_WORD_TAGS = {"NN": NOUN, "VB": VERB, "JJ": ADJECTIVE}
-DROP_WORD_TAGS = ("NNP",)
+PART_OF_SPEECH_BY_TAG = {"NN": NOUN, "VB": VERB, "JJ": ADJECTIVE}
+TAGS_OF_PROPER_NAMES = ("NNP",)
 IGNORED_WORDS = {"film", "movie", "series", "episode", "season"}
 
 # --- How similar two meanings are --------------------------------------------
 
-MIN_SIMILARITY = 0.7
-SIMILAR_ADJECTIVE_SIMILARITY = 0.5
+MIN_SIMILARITY_OF_NOUNS_AND_VERBS = 0.7
+SIMILARITY_OF_SIMILAR_ADJECTIVES = 0.5
+
+# --- Film profiles ----------------------------------------------------------
+
+THEME_PROPERTY_NAMES = ["genre", "main subject", "narrative location", "fictional universe", "set in period", "set in environment"]
+SYNSETS_PER_PROFILE_PART = {"theme": 30, "intro": 15, "plot": 30}
+MAX_SHARE_OF_FILMS_WITH_SAME_SYNSET = 0.10
+NAME_ENDINGS_TO_CUT = (" television series", " series", " films", " film")
 
 # --- Files -----------------------------------------------------------------
 
 STORAGE = Path(__file__).parent / "storage"
-FILMS_FILE = STORAGE / "films.ttl"
-FILMS_LIST = STORAGE / "films.csv"
+FILMS_GRAPH_FILE = STORAGE / "films.ttl"
+FILMS_CSV_FILE = STORAGE / "films.csv"
 
-DESCRIPTIONS_FILE = STORAGE / "descriptions.ttl"    # Wikipedia introductions (ex:extract)
-EX = "http://example.org/movies/"                  # our own properties, e.g. EX + "extract"
+DESCRIPTIONS_GRAPH_FILE = STORAGE / "descriptions.ttl"    # Wikipedia introductions (ex:extract)
+OUR_NAMESPACE = "http://example.org/movies/"                  # our own properties, e.g. OUR_NAMESPACE + "extract"
+PROFILES_JSON_FILE = STORAGE / "profiles.json"
