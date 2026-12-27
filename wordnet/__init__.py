@@ -1,1 +1,2 @@
-"""WordNet module: links words to synsets and compares synsets."""
+"""WordNet module: words -> meanings (synsets) and their similarity."""
+from wordnet.synsets import set_similarity, similarity, synset_of, synsets_of

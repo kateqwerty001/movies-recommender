@@ -51,6 +51,11 @@ KEEP_WORD_TAGS = {"NN": NOUN, "VB": VERB, "JJ": ADJECTIVE}
 DROP_WORD_TAGS = ("NNP",)
 IGNORED_WORDS = {"film", "movie", "series", "episode", "season"}
 
+# --- How similar two meanings are --------------------------------------------
+
+MIN_SIMILARITY = 0.7
+SIMILAR_ADJECTIVE_SIMILARITY = 0.5
+
 # --- Files -----------------------------------------------------------------
 
 STORAGE = Path(__file__).parent / "storage"
