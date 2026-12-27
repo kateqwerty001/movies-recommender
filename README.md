@@ -87,10 +87,13 @@ Independent modules, so that e.g. a new data source only needs a new data module
 Python, [NLTK](https://www.nltk.org/) (WordNet 3.0, similarity measures),
 [Streamlit](https://streamlit.io/) (GUI), RDF/Turtle and SPARQL for the data.
 
-## Running *(planned)*
+## Running
 
 ```bash
 pip install -r requirements.txt
-python -m nltk.downloader wordnet omw-1.4
-streamlit run gui/app.py
+python -m nltk.downloader punkt_tab averaged_perceptron_tagger_eng stopwords wordnet omw-1.4 wordnet_ic
+streamlit run app.py
 ```
+
+The files in `storage/` (the films, their descriptions and the profiles) are in the repository.
+To check the quality on the 100 test queries: `python -m scripts.evaluate`.

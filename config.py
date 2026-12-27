@@ -67,7 +67,7 @@ NAME_ENDINGS_TO_CUT = (" television series", " series", " films", " film")
 
 # --- Recommendations --------------------------------------------------------
 
-NUMBER_OF_RECOMMENDATIONS = 5
+NUMBER_OF_RECOMMENDATIONS = 10
 PROFILE_PART_WEIGHTS = {"theme": 0.4, "intro": 0.2, "plot": 0.4}
 
 # --- Files -----------------------------------------------------------------
