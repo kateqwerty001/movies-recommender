@@ -43,6 +43,14 @@ GENERAL_PROPERTIES = {
     "colour": "wdt:P462",
 }
 
+# --- Which words to take from a text ---------------------------------------
+
+NOUN, VERB, ADJECTIVE = "n", "v", "a"
+
+KEEP_WORD_TAGS = {"NN": NOUN, "VB": VERB, "JJ": ADJECTIVE}
+DROP_WORD_TAGS = ("NNP",)
+IGNORED_WORDS = {"film", "movie", "series", "episode", "season"}
+
 # --- Files -----------------------------------------------------------------
 
 STORAGE = Path(__file__).parent / "storage"
