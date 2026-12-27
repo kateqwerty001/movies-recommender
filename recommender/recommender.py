@@ -36,14 +36,14 @@ def load_films() -> list[Film]:
     return films
 
 
-def recommend(description: str) -> list[Recommendation]:
-    """The films that fit the description best, the best first."""
+def recommend(description: str, count: int = config.NUMBER_OF_RECOMMENDATIONS) -> list[Recommendation]:
+    """The `count` films that fit the description best, the best first."""
     query = synsets_of(keywords(description))
     if not query:
         return []
     scored = [Recommendation(film, score(query, film)) for film in load_films()]
     scored.sort(key=lambda recommendation: -recommendation.score)
-    return scored[:config.NUMBER_OF_RECOMMENDATIONS]
+    return scored[:count]
 
 
 def score(query: list, film: Film) -> float:
