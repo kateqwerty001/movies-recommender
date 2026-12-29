@@ -1,0 +1,399 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction]{metropolis}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\ifdefined\shownotes\setbeameroption{show only notes}\fi
+
+\definecolor{accent}{HTML}{B5424E}
+\definecolor{soft}{HTML}{F4E9EA}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamercolor{progress bar}{fg=accent}
+\newcommand{\syn}[1]{\texttt{\color{blue!55!black}#1}}
+\tikzset{box/.style={draw=accent,fill=soft,rounded corners=3pt,align=center,font=\small,minimum height=9mm,inner sep=4pt},
+         arr/.style={-{Stealth[length=2.5mm]},thick,accent}}
+
+\title{WordNet-Powered Recommender}
+\subtitle{Films, cartoons and series \textperiodcentered\ Knowledge Graphs project}
+\author{Katsiaryna Bokhan}
+\date{}
+
+\begin{document}
+
+\maketitle
+\note{Hello. My project recommends films, cartoons and series. The user describes what they want in their own words,
+and the program finds titles by the \emph{meaning} of the words, using WordNet.}
+
+% ---------------------------------------------------------------
+\begin{frame}{The idea}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Input:} a free description\par\medskip
+\emph{``A scary story about a spaceship crew hunted by a deadly creature''}
+
+\bigskip
+\textbf{Output:} the 5 best titles for this user
+
+\bigskip
+\textbf{Key point:} we compare \alert{meanings} (WordNet synsets), not words:\\
+\emph{spaceship} matches \emph{spacecraft}.
+\column{0.45\textwidth}
+\textbf{Data}
+\begin{itemize}
+  \item 10\,000 most popular titles from \textbf{Wikidata} (RDF):\\
+        8\,413 films, 473 animated, 1\,114 series
+  \item intro and plot from \textbf{Wikipedia}
+  \item 9 demo \textbf{users} (RDF, FOAF):\\likes and dislikes
+\end{itemize}
+\end{columns}
+\end{frame}
+\note{The input is a free description. The output is 5 titles.
+The key point: we compare meanings, not words, so ``spaceship'' finds ``spacecraft''.
+Data: 10 thousand titles from Wikidata, texts from Wikipedia, and 9 demo users stored as an RDF graph.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Pipeline}
+\centering
+\begin{tikzpicture}[node distance=6mm and 8mm]
+\node[box] (wd) {Wikidata\\genres, places};
+\node[box,below=of wd] (wp) {Wikipedia\\intro, plot};
+\node[box,right=12mm of $(wd)!0.5!(wp)$] (prof) {Film profiles\\(synsets)};
+\node[box,above=of prof] (req) {Request\\$\to$ synsets};
+\node[box,below=of prof] (users) {Users\\taste + trust};
+\node[box,right=12mm of prof,fill=accent!25] (score) {Score\\of every title};
+\node[box,right=of score] (top) {Top 5};
+\draw[arr] (wd) -- (prof); \draw[arr] (wp) -- (prof);
+\draw[arr] (req) -| (score); \draw[arr] (prof) -- (score); \draw[arr] (users) -| (score);
+\draw[arr] (score) -- (top);
+\end{tikzpicture}
+
+\bigskip
+Profiles are built \textbf{once}. A search only compares synsets.
+\end{frame}
+\note{Here is the whole pipeline. Every title gets a profile once: a list of synsets.
+The request also becomes a list of synsets. Together with the taste of the user,
+they give a score to every title, and we show the top 5.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Step 1: text $\to$ synsets}
+Same steps for the texts of the titles and for the request:
+\begin{enumerate}
+  \item keep \textbf{nouns, verbs, adjectives}, base form \quad \emph{hunted} $\to$ \emph{hunt}
+  \item each word $\to$ its \textbf{most common} synset \quad \emph{crew} $\to$ \syn{crew.n.01}
+\end{enumerate}
+
+\bigskip
+A \textbf{film profile} has 3 parts, each up to 30 synsets:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Part & From & Example (\emph{The Shining}) \\
+\midrule
+theme & Wikidata genres, places & \syn{horror}, \syn{ghost}, \syn{hotel} \\
+intro & Wikipedia first paragraph & \syn{insanity}, \syn{caretaker} \\
+plot  & Wikipedia ``Plot'' & \syn{maze}, \syn{ax}, \syn{ballroom} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Synsets found in $>5\%$ of titles (\emph{direct}, \emph{produce}) are dropped.
+\end{frame}
+\note{Texts become synsets in two steps: keep nouns, verbs and adjectives, and take the most common meaning of each.
+A film profile has three parts: theme from Wikidata, intro and plot from Wikipedia.
+Synsets that are in almost every film, like ``direct'' or ``produce'', are dropped: they do not tell films apart.}
+
+% ---------------------------------------------------------------
+\section{How a title is scored}
+
+\begin{frame}{The score in 3 levels}
+\centering
+\begin{tikzpicture}[node distance=5mm]
+\node[box,minimum width=11cm] (a) {\textbf{1. Two synsets} \quad $\operatorname{sim}(a,b)\in[0,1]$ \quad how close two meanings are};
+\node[box,minimum width=11cm,below=of a] (b) {\textbf{2. Request vs one part} \quad $C_k$ \quad how much of the request this part covers};
+\node[box,minimum width=11cm,below=of b] (c) {\textbf{3. Request vs title} \quad $S$ \quad weighted mean of the 3 parts};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+\end{tikzpicture}
+
+\bigskip
+Each level is built from the one above. Then users are added on top.
+\end{frame}
+\note{This is the map of the metric, so we do not get lost. Three levels.
+First: how close two synsets are. Second: how much of the request one part of a film covers.
+Third: the score of the whole film, a weighted mean of its three parts. I will go through them one by one.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Level 1: similarity of two synsets}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\textbf{Nouns and verbs}
+\begin{itemize}
+  \item same synset $\to$ \textbf{1}
+  \item Lin similarity, \alert{only if} $\ge\tau=0.956$
+  \item part and whole (\emph{wheel}--\emph{car}) $\to\mu$
+  \item take the \textbf{bigger} of the two
+\end{itemize}
+\column{0.45\textwidth}
+\textbf{Adjectives}
+\begin{itemize}
+  \item same synset $\to$ \textbf{1}
+  \item ``similar to'' in WordNet\\(\emph{dark}--\emph{dim}) $\to\sigma$
+  \item otherwise $\to$ 0
+\end{itemize}
+\end{columns}
+
+\bigskip
+Different parts of speech $\to$ 0.
+
+\medskip
+{\small Lin: a common ancestor counts as much as it is \emph{specific}
+$\Rightarrow$ \emph{clown} is not close to \emph{organism}.}
+\end{frame}
+\note{Level 1. For nouns and verbs: the same synset gives 1. Otherwise we use Lin similarity,
+but only if it is very high, above tau. Part and whole relations, meronyms and holonyms, give mu. We take the bigger one.
+Adjectives have no hierarchy, so we use the ``similar to'' link: it gives sigma.
+In practice almost only the same or nearly the same meaning counts.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Level 2 and 3: a toy example}
+Request $W=\{$\syn{spaceship}, \syn{crew}, \syn{creature}$\}$, one title $f$.\quad
+{\small(numbers are illustrative)}
+
+\medskip
+\centering
+\begin{tabular}{lccc|c}
+\toprule
+ & \syn{spaceship} & \syn{crew} & \syn{creature} & $C_k$ = mean \\
+\midrule
+theme & 0 & 0 & 0 & 0.00 \\
+intro & 0 & 1 & 0 & 0.33 \\
+plot  & 1 & 1 & 0 & \textbf{0.67} \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small each cell: the \textbf{best} sim of the request synset in this part}
+
+\medskip
+\[
+S=\frac{0.281\cdot 0+0.290\cdot 0.33+0.429\cdot 0.67}{0.281+0.290+0.429}=\alert{0.38}
+\]
+{\small $\lambda_\text{theme},\lambda_\text{intro},\lambda_\text{plot}$ = weights of the parts. An empty part is left out.}
+\end{frame}
+\note{Here is how levels 2 and 3 work on a toy example. The request has three synsets.
+For each part of the film and each request synset, we take the best match in that part. That is one cell.
+The mean of a row is the coverage of that part: the plot covers two of three, so 0.67.
+Then the score of the film is the weighted mean of the three coverages: 0.38.
+If a part is empty, for example a series without a plot, we just leave it out, so the title is not punished.}
+
+% ---------------------------------------------------------------
+\section{Users}
+
+\begin{frame}{Taste of a user}
+\begin{itemize}
+  \item Take the titles the user \textbf{likes}, count their synsets
+        $\to$ the 150 most frequent $=$ \textbf{like profile}
+  \item The same for \textbf{dislikes} $\to$ \textbf{dislike profile}
+  \item Titles of \textbf{friends} are added, weighted by trust $t(u,v)$
+\end{itemize}
+
+\bigskip
+Each profile is scored like a request:
+\[
+S_\text{like}(u,f)=S(\text{like profile},f)\qquad S_\text{dislike}(u,f)=S(\text{dislike profile},f)
+\]
+\textbf{Same formula $S$}, nothing new.
+\end{frame}
+\note{The taste of a user is also a list of synsets: the 150 most frequent synsets of the liked titles.
+The same for disliked titles. The titles of friends are added too, but they count as much as we trust the friend.
+Then each profile is used like a request, with the same formula S. Nothing new to learn here.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Trust: from the graph user $\to$ film $\to$ genre}
+\begin{columns}[T]
+\column{0.5\textwidth}
+Genre vector of a user:\\
+$x_u(g)$ = \#liked $-$ \#disliked titles of genre $g$
+
+\medskip
+Trust = cosine, at least 0:
+\[
+t(u,v)=\max\bigl(0,\cos(x_u,x_v)\bigr)
+\]
+Friends: top 3 with $t\ge 0.1$.
+\column{0.45\textwidth}
+{\small Toy example}\\[2pt]
+\begin{tabular}{lccc}
+\toprule
+ & horror & sci-fi & anim. \\
+\midrule
+$u$ & 2 & 1 & $-2$ \\
+$v$ & 1 & 2 & $-1$ \\
+\bottomrule
+\end{tabular}
+\[
+\cos=\frac{2+2+2}{3\cdot\sqrt6}\approx\alert{0.82}
+\]
+\end{columns}
+
+\medskip
+Users need \textbf{no common titles}: genres connect them.
+\end{frame}
+\note{Trust is computed from the graph: user, liked or disliked film, its genre.
+Each user gets a number per genre: liked minus disliked. Trust is the cosine of two such vectors.
+In the example both like horror and sci-fi and dislike animation, so trust is high, 0.82.
+Friends are the three most trusted users, if trust is at least 0.1.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Final score}
+\begin{alertblock}{}
+\[
+\operatorname{Score}(u,f)=\alpha\cdot S(W,f)+\beta\cdot S_\text{like}(u,f)-\gamma\cdot S_\text{dislike}(u,f)
+\]
+\end{alertblock}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+  \item $S$: fits the \textbf{request}
+  \item $S_\text{like}$: looks like what the user \textbf{likes}
+  \item $S_\text{dislike}$: looks like what the user \textbf{dislikes} (minus)
+\end{itemize}
+\column{0.45\textwidth}
+{\small Toy: $S=0.38$, $S_\text{like}=0.10$, $S_\text{dislike}=0.02$}
+\[
+0.3\cdot0.38+0.5\cdot0.10-0.2\cdot0.02=\alert{0.16}
+\]
+{\small $\alpha,\beta,\gamma$: one slider in the app\\default 0.3 / 0.5 / 0.2}
+\end{columns}
+\end{frame}
+\note{The final score has three terms: how well the title fits the request, plus how much it looks like what the user likes,
+minus how much it looks like what the user dislikes. Alpha, beta and gamma are set by the user with one slider.
+Titles the user already rated are not shown.}
+
+% ---------------------------------------------------------------
+\section{Parameters}
+
+\begin{frame}{How good is the search? MRR}
+300 test requests, each with the right title. \textbf{Place $r$ of the right title} in the top 20:
+\[
+\text{MRR}=\frac{1}{N}\sum_{i=1}^{N}\frac{1}{r_i}\qquad(\text{not in top 20}\to 0)
+\]
+\begin{columns}[T]
+\column{0.45\textwidth}
+{\small Toy example, 3 requests}\\[2pt]
+\begin{tabular}{lcc}
+\toprule
+Request & place & $1/r$ \\
+\midrule
+1 & 1 & 1.00 \\
+2 & 4 & 0.25 \\
+3 & -- & 0 \\
+\bottomrule
+\end{tabular}
+\quad MRR $=\frac{1.25}{3}=\alert{0.42}$
+\column{0.5\textwidth}
+\textbf{Random search}, 2000 configurations:\\
+$\tau,\sigma,\mu,\lambda_\text{theme},\lambda_\text{intro},\lambda_\text{plot}$
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+ & MRR \\
+\midrule
+Initial  & 0.656 \\
+Selected & \textbf{0.684} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{columns}
+\end{frame}
+\note{To choose the parameters we need a number for quality. We use MRR: for each test request we find the place of the right title.
+Place 1 gives 1, place 4 gives one quarter, not in the top 20 gives 0. MRR is the mean.
+We tried 2000 random configurations of the six parameters of the search and took the best one: MRR went from 0.656 to 0.684.
+The best ones all have tau above 0.91: only nearly the same meanings should match.
+Alpha, beta, gamma are not tuned this way: a test request has no user, so they are left to the slider.}
+
+% ---------------------------------------------------------------
+\section{Demo}
+
+\begin{frame}{Own taste: same request, different users}
+\centering
+\includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{../screens/own_preferences.png}
+
+{\small \emph{``a story about monsters''}: Animation Fan $\to$ \emph{Hotel Transylvania};
+Horror Fan $\to$ \emph{The Cabin in the Woods}, \emph{Silent Hill}}
+\end{frame}
+\note{Here is the application. The same request, ``a story about monsters'', for two users.
+The Animation Fan gets Hotel Transylvania and Minions. The Horror Fan gets The Cabin in the Woods, Silent Hill, The Mist.}
+
+\begin{frame}{Trust: new users, with and without friends}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering\textbf{With friends}\\[2pt]
+\includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{../screens/trust_on.png}
+\column{0.5\textwidth}
+\centering\textbf{Without friends}\\[2pt]
+\includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{../screens/trust_off.png}
+\end{columns}
+\medskip
+{\small New User: Horror \& Sci-Fi (only 4 rated titles), trusts Sci-Fi Fan 0.65:\\
+without friends: \emph{Toy Story}, \emph{Pet Sematary} \quad$\to$\quad with friends: \emph{Prometheus}, \emph{Interstellar}, \emph{Terminator 2}}
+\end{frame}
+\note{Now the effect of trust. These are new users with only 2 likes and 2 dislikes.
+Without friends, the Horror and Sci-Fi user gets Toy Story and Pet Sematary: four titles are too few to know the taste.
+With friends, the titles of the Sci-Fi Fan and the Horror Fan are added, and we get Prometheus, Interstellar and Terminator 2.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Summary and limitations}
+\textbf{Done}
+\begin{itemize}
+  \item Wikidata + Wikipedia $\to$ RDF graph of 10\,000 titles
+  \item WordNet synsets, Lin similarity, part--whole, ``similar to''
+  \item personal score: request + taste + trust from the graph
+  \item parameters chosen by random search (MRR 0.684)
+\end{itemize}
+
+\textbf{Limitation}
+\begin{itemize}
+  \item cast, director, year are downloaded but \textbf{not used}:\\
+        WordNet does not know names, so \emph{``a film with Tom Hanks''} does not work
+\end{itemize}
+\end{frame}
+\note{To sum up: a graph of 10 thousand titles, a WordNet-based score, personalisation with trust from the graph,
+and parameters chosen by random search. The main limitation: actors and directors are in the data,
+but WordNet does not know names, so they are not used. Thank you.}
+
+% ---------------------------------------------------------------
+\appendix
+\begin{frame}{Backup: all symbols on one slide}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tabular}{@{}ll@{}}
+\toprule
+$W$ & synsets of the request \\
+$\operatorname{sim}(a,b)$ & closeness of two synsets \\
+$C_k(W,f)$ & coverage of part $k$ \\
+$S(W,f)$ & score of title $f$ \\
+$\lambda_k$ & weight of part $k$ \\
+$\tau$ & min Lin similarity (0.956) \\
+$\sigma$ & similar adjectives (0.066) \\
+$\mu$ & part and whole (0.066) \\
+\bottomrule
+\end{tabular}
+\column{0.5\textwidth}
+\begin{tabular}{@{}ll@{}}
+\toprule
+$S_\text{like}$, $S_\text{dislike}$ & taste scores \\
+$t(u,v)$ & trust, cosine of genres \\
+$\alpha,\beta,\gamma$ & request / like / dislike \\
+$n=150$ & synsets in a taste profile \\
+MRR & mean of $1/\text{place}$ \\
+\bottomrule
+\end{tabular}
+
+\medskip
+$\lambda$: theme 0.281, intro 0.290, plot 0.429
+\end{columns}
+\end{frame}
+\note{Backup slide: if I get a question about a symbol, all of them are here.}
+
+\end{document}
