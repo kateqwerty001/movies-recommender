@@ -46,9 +46,7 @@ GENERAL_PROPERTIES = {
 
 # --- Which words to take from a text ---------------------------------------
 
-NOUN, VERB, ADJECTIVE = "n", "v", "a"
-
-PART_OF_SPEECH_BY_TAG = {"NN": NOUN, "VB": VERB, "JJ": ADJECTIVE}
+PART_OF_SPEECH_BY_TAG = {"NN": "n", "VB": "v", "JJ": "a"}
 TAGS_OF_PROPER_NAMES = ("NNP",)
 IGNORED_WORDS = {"film", "movie", "series", "episode", "season"}
 
@@ -57,18 +55,19 @@ IGNORED_WORDS = {"film", "movie", "series", "episode", "season"}
 INFORMATION_CONTENT_FILE = "ic-brown.dat"
 MIN_SIMILARITY_OF_NOUNS_AND_VERBS = 0.9
 SIMILARITY_OF_SIMILAR_ADJECTIVES = 0.5
+SIMILARITY_OF_PART_AND_WHOLE = 0.5
 
 # --- Film profiles ----------------------------------------------------------
 
 THEME_PROPERTY_NAMES = ["genre", "main subject", "narrative location", "fictional universe", "set in period", "set in environment"]
-SYNSETS_PER_PROFILE_PART = {"theme": 30, "intro": 15, "plot": 30}
-MAX_SHARE_OF_FILMS_WITH_SAME_SYNSET = 0.10
+SYNSETS_PER_PROFILE_PART = {"theme": 30, "intro": 30, "plot": 30}
+MAX_SHARE_OF_FILMS_WITH_SAME_SYNSET = 0.05
 NAME_ENDINGS_TO_CUT = (" television series", " series", " films", " film")
 
 # --- Recommendations --------------------------------------------------------
 
-NUMBER_OF_RECOMMENDATIONS = 10
-PROFILE_PART_WEIGHTS = {"theme": 0.4, "intro": 0.2, "plot": 0.4}
+NUMBER_OF_RECOMMENDATIONS = 5
+PROFILE_PART_WEIGHTS = {"theme": 0.25, "intro": 0.25, "plot": 0.5}
 
 # --- Files -----------------------------------------------------------------
 
@@ -78,6 +77,4 @@ FILMS_CSV_FILE = STORAGE / "films.csv"
 
 DESCRIPTIONS_GRAPH_FILE = STORAGE / "descriptions.ttl"    # Wikipedia introductions (ex:extract)
 OUR_NAMESPACE = "http://example.org/movies/"                  # our own properties, e.g. OUR_NAMESPACE + "extract"
-USERS_NAMESPACE = "http://example.org/users/"
 PROFILES_JSON_FILE = STORAGE / "profiles.json"
-USERS_GRAPH_FILE = STORAGE / "users.ttl"

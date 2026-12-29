@@ -17,5 +17,7 @@ def keywords(text: str) -> list[tuple[str, str]]:
             part = config.PART_OF_SPEECH_BY_TAG.get(tag[:2])
             word = word.lower()
             if part and not tag.startswith(config.TAGS_OF_PROPER_NAMES) and word.isalpha() and word not in STOP_WORDS:
-                result.append((lemmatizer.lemmatize(word, part), part))
+                base = lemmatizer.lemmatize(word, part)
+                if base not in STOP_WORDS:
+                    result.append((base, part))
     return result
