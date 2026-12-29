@@ -53,9 +53,9 @@ IGNORED_WORDS = {"film", "movie", "series", "episode", "season"}
 # --- How similar two meanings are --------------------------------------------
 
 INFORMATION_CONTENT_FILE = "ic-brown.dat"
-MIN_SIMILARITY_OF_NOUNS_AND_VERBS = 0.9
-SIMILARITY_OF_SIMILAR_ADJECTIVES = 0.5
-SIMILARITY_OF_PART_AND_WHOLE = 0.5
+MIN_SIMILARITY_OF_NOUNS_AND_VERBS = 0.956
+SIMILARITY_OF_SIMILAR_ADJECTIVES = 0.066
+SIMILARITY_OF_PART_AND_WHOLE = 0.066
 
 # --- Film profiles ----------------------------------------------------------
 
@@ -67,7 +67,7 @@ NAME_ENDINGS_TO_CUT = (" television series", " series", " films", " film")
 # --- Recommendations --------------------------------------------------------
 
 NUMBER_OF_RECOMMENDATIONS = 5
-PROFILE_PART_WEIGHTS = {"theme": 0.25, "intro": 0.25, "plot": 0.5}
+PROFILE_PART_WEIGHTS = {"theme": 0.281, "intro": 0.290, "plot": 0.429}
 
 # --- Files -----------------------------------------------------------------
 
