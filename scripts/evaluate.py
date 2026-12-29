@@ -1,12 +1,12 @@
-"""Measures how good the recommender is on the test queries (by default tuning/data/validation.csv).
+"""Measures how good the recommender is on the test queries (by default tuning/data/queries.csv).
 
 Each query has the films that should be found (any of them is right).
 The metric is the mean reciprocal rank (MRR) over the first 20 recommendations:
 a right film at place 1 gives 1, at place 2 gives 1/2, at place 5 gives 1/5, not in the top 20 gives 0.
 It rewards finding the film, and finding it higher.
 
-Run:  python -m scripts.evaluate                          (tuning/data/validation.csv)
-      python -m scripts.evaluate tuning/data/train.csv       (another file)
+Run:  python -m scripts.evaluate                          (tuning/data/queries.csv)
+      python -m scripts.evaluate some/other/file.csv         (another file)
 """
 import csv
 import sys
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from recommender import recommend
 
-QUERIES_FILE = Path(__file__).parent.parent / "tuning" / "data" / "validation.csv"
+QUERIES_FILE = Path(__file__).parent.parent / "tuning" / "data" / "queries.csv"
 RANKING_LENGTH = 20
 
 

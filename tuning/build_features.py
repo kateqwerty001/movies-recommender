@@ -1,6 +1,6 @@
 """Asks WordNet once how close the meanings of the queries are to the meanings of the film profiles, and saves the answers.
 
-For every meaning of a query (from the train and validation queries) and every meaning in the profiles it saves:
+For every meaning of a query (from the queries) and every meaning in the profiles it saves:
 the Lin similarity (only if it is at least LIN_FLOOR), whether one is a part of the other, whether they are similar adjectives.
 random_search.py then applies the parameters to these numbers.
 
@@ -13,7 +13,7 @@ import pickle
 
 import config
 from text_analysis import keywords
-from tuning.scoring import FEATURES_FILE, PARTS, TRAIN_FILE, VALIDATION_FILE
+from tuning.scoring import FEATURES_FILE, PARTS, QUERIES_FILE
 from wordnet import synset_by_name, synsets_of
 from wordnet.synsets import ADJECTIVES, INFORMATION_CONTENT, parts_and_wholes
 
@@ -37,10 +37,9 @@ def close_meanings(synset, profile_synsets) -> list[tuple]:
 
 
 def main() -> None:
-    queries = {file.name: [(right_films.split(" | "), [synset.name() for synset in synsets_of(keywords(query))])
-                           for query, right_films in csv.reader(open(file))]
-               for file in (TRAIN_FILE, VALIDATION_FILE)}
-    query_synsets = sorted({name for file in queries.values() for _, names in file for name in names})
+    queries = [(right_films.split(" | "), [synset.name() for synset in synsets_of(keywords(query))])
+               for query, right_films in csv.reader(open(QUERIES_FILE))]
+    query_synsets = sorted({name for _, names in queries for name in names})
     profiles = json.load(open(config.PROFILES_JSON_FILE)).values()
     profile_synsets = [synset_by_name(name) for name in sorted({name for profile in profiles for part in PARTS for name in profile[part]})]
 

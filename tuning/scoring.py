@@ -15,8 +15,7 @@ import config
 
 FOLDER = Path(__file__).parent
 FEATURES_FILE = FOLDER / "cache" / "features.pkl"
-TRAIN_FILE = FOLDER / "data" / "train.csv"
-VALIDATION_FILE = FOLDER / "data" / "validation.csv"
+QUERIES_FILE = FOLDER / "data" / "queries.csv"
 PARTS = ["theme", "intro", "plot"]
 RANKING_LENGTH = 20
 
@@ -34,7 +33,7 @@ class Data:
 
         saved = pickle.load(open(FEATURES_FILE, "rb"))
         self.close = saved["close"]        # synset of a query -> [(synset of a profile, lin, is part or whole, is similar adjective)]
-        self.queries = saved["queries"]    # file name -> [(right films, synsets of the query)]
+        self.queries = saved["queries"]    # [(right films, synsets of the query)]
 
 
 def similarity(synset: str, other: str, lin: float, part_or_whole: bool, similar_adjective: bool, params: dict) -> float:
@@ -65,9 +64,9 @@ def scores(synsets: list[str], params: dict, data: Data) -> np.ndarray:
     return total / np.maximum(sum(weights.values()), 1e-9)
 
 
-def mrr(queries_file: Path, params: dict, data: Data) -> float:
+def mrr(params: dict, data: Data) -> float:
     reciprocal_ranks = []
-    for right_films, synsets in data.queries[queries_file.name]:
+    for right_films, synsets in data.queries:
         film_scores = scores(synsets, params, data) if synsets else np.zeros(len(data.film_names))
         best = np.argsort(-film_scores, kind="stable")[:RANKING_LENGTH]
         names = [data.film_names[number] for number in best if film_scores[number] > 0]
