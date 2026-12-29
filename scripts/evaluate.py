@@ -1,40 +1,36 @@
-"""Measures how good the recommender is on the test queries in tests/queries.csv.
+"""Measures how good the recommender is on the test queries (by default tuning/data/validation.csv).
 
-Each query has the films that should be found (any of them is right). The result:
-  top 1 / top 5 / top 20   in how many queries a right film is among the first 1 / 5 / 20 recommendations
+Each query has the films that should be found (any of them is right).
+The metric is the mean reciprocal rank (MRR) over the first 20 recommendations:
+a right film at place 1 gives 1, at place 2 gives 1/2, at place 5 gives 1/5, not in the top 20 gives 0.
+It rewards finding the film, and finding it higher.
 
-Run:  python -m scripts.evaluate
+Run:  python -m scripts.evaluate                          (tuning/data/validation.csv)
+      python -m scripts.evaluate tuning/data/train.csv       (another file)
 """
 import csv
+import sys
 import time
 from pathlib import Path
 
 from recommender import recommend
 
-QUERIES_FILE = Path(__file__).parent.parent / "tests" / "queries.csv"
-LEVELS = (1, 5, 20)
+QUERIES_FILE = Path(__file__).parent.parent / "tuning" / "data" / "validation.csv"
+RANKING_LENGTH = 20
 
 
 def main() -> None:
-    queries = [(query, expected.split(" | ")) for query, expected in csv.reader(open(QUERIES_FILE))]
+    queries_file = sys.argv[1] if len(sys.argv) > 1 else QUERIES_FILE
+    queries = [(query, expected.split(" | ")) for query, expected in csv.reader(open(queries_file))]
     start = time.time()
-    found = {level: 0 for level in LEVELS}
-    missed = []
+    reciprocal_ranks = []
     for number, (query, expected) in enumerate(queries, start=1):
-        names = [result.film.name for result in recommend(query, max(LEVELS))]
-        position = next((index for index, name in enumerate(names, start=1) if name in expected), None)
-        for level in LEVELS:
-            found[level] += position is not None and position <= level
-        if position is None or position > 5:
-            missed.append((query, expected, position, names[:3]))
-        print(f"{number}/{len(queries)} {'top ' + str(position) if position else 'not in top 20':<14} {query}", flush=True)
-
-    print("\nMissed (not in the top 5):")
-    for query, expected, position, names in missed:
-        print(f"  {query!r}\n      wanted {expected} ({'place ' + str(position) if position else 'not in top 20'}), got {names}")
+        names = [result.film.name for result in recommend(query, RANKING_LENGTH)]
+        place = next((index for index, name in enumerate(names, start=1) if name in expected), None)
+        reciprocal_ranks.append(1 / place if place else 0)
+        print(f"{number}/{len(queries)} {'place ' + str(place) if place else 'not in top 20':<14} {query}", flush=True)
     print(f"\n{len(queries)} queries in {time.time() - start:.0f}s")
-    for level in LEVELS:
-        print(f"top {level}: {found[level]} of {len(queries)}")
+    print(f"MRR: {sum(reciprocal_ranks) / len(reciprocal_ranks):.3f}")
 
 
 if __name__ == "__main__":
