@@ -1,0 +1,517 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{capt-of}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\newcommand{\syn}[1]{\textcolor{blue!55!black}{\texttt{#1}}}
+
+
+\title{WordNet-Powered Film, Cartoon and Series Recommender}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Data}
+
+\subsection{Titles}
+
+We take the 10\,000 most popular films, animated films and series from Wikidata
+(popularity is the number of Wikipedia language versions of the title).
+For each title we keep its genres, main subjects, places and period from Wikidata,
+and the first paragraph and the ``Plot'' section of its English Wikipedia article.
+Table~\ref{tab:parts} shows how many titles miss each of these parts.
+
+\begin{table}[h]
+\centering
+\caption{Number of titles and titles without each part of the profile.}
+\label{tab:parts}
+\begin{tabular}{lrrrr}
+\toprule
+Type & Titles & No theme & No intro & No plot \\
+\midrule
+Film          & 8\,413  & 2  & 53 & 81  \\
+Animated film & 473     & 1  & 0  & 3   \\
+Series        & 1\,114  & 31 & 1  & 332 \\
+\midrule
+All           & 10\,000 & 34 & 54 & 416 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Almost every title has all three parts. Only series often miss the plot (30\%),
+because their Wikipedia articles describe seasons instead of one story.
+
+\subsection{Users}
+
+There are 9 demo users, stored as an RDF graph: each user is a \texttt{foaf:Person}
+with the links \texttt{ex:likes} and \texttt{ex:dislikes} to the Wikidata titles.
+Seven of them are fans of one kind of titles, with 20 liked and 20 disliked titles each:
+\emph{Sci-Fi Fan}, \emph{Horror Fan}, \emph{Comedy Fan}, \emph{Crime \& Thriller Fan}, \emph{Animation Fan},
+\emph{Romance Fan} and \emph{Action \& War Fan}.
+Two are new users with only 2 liked and 2 disliked titles:
+\begin{itemize}
+  \item \emph{New User: Animation} likes \emph{Frozen} and \emph{Moana}, dislikes \emph{The Exorcist} and \emph{Saw};
+  \item \emph{New User: Horror \& Sci-Fi} likes \emph{Alien} and \emph{The Thing}, dislikes \emph{Frozen} and \emph{Mamma Mia!}.
+\end{itemize}
+A new user knows too few titles to describe their own taste, so for them the titles of trusted users matter most
+(Section~\ref{sec:app}).
+
+\section{Recommendation algorithm}
+
+\subsection{Film profiles}
+
+For every title we build a \emph{profile} once: a list of WordNet meanings (synsets) that describe it.
+Later, a search only has to compare the meanings of the user's request with these lists, so we never read the texts again.
+A profile has three parts:
+\emph{theme} (genres, places and period; the names come from Wikidata),
+\emph{intro} (the first paragraph of the English Wikipedia article) and
+\emph{plot} (the ``Plot'' section of the same article; both texts are downloaded with the Wikipedia API).
+
+To build a profile we do the following:
+\begin{enumerate}
+  \item Take the nouns, verbs and adjectives from the text and turn them into their base form
+        (\emph{hunted} becomes \emph{hunt}). Other words do not carry much meaning, so we skip them.
+  \item Replace each word by a WordNet synset. One word can have many meanings
+        (\emph{ship} is a vessel, but also ``to send''), and we simply take the most common one.
+        In the theme, a name made of several words is first looked up as a whole:
+        \emph{science fiction} has its own synset, so we do not split it into \emph{science} and \emph{fiction}.
+  \item Throw away synsets that appear in more than 5\% of all titles (for example \emph{produce} or \emph{direct}).
+        They are in almost every description, so they do not help to tell films apart.
+        We do not do this for the theme, because a genre like \emph{drama} is useful even if it is popular.
+  \item Keep only the 30 synsets that occur most often in the text of this part.
+        If two synsets occur equally often, the one that appears earlier in the text goes first.
+        The theme usually has far fewer than 30, so there nothing is cut.
+\end{enumerate}
+
+Appendix~\ref{app:example} follows every step for one title,
+and Appendix~\ref{app:profiles} shows the final profiles of three more titles.
+
+\subsection{Processing the user's request}
+
+The user writes the request as free text, for example
+\emph{``A scary story about a spaceship crew hunted by a deadly creature''}.
+We turn it into a list of synsets in the same way as the texts of the titles:
+\begin{enumerate}
+  \item Take the nouns, verbs and adjectives and turn them into their base form
+        (\emph{hunted} becomes \emph{hunt}). Names of people and places are skipped.
+  \item Replace each word by its most common WordNet synset. Words that WordNet does not know are ignored.
+        If no word is left, we have nothing to search for and return no recommendations.
+\end{enumerate}
+Nothing is thrown away after that: there is no 5\% filter and no limit of 30, because a request is short
+and every word of it matters. The resulting list of synsets $W$ is compared with the profiles of the titles.
+
+\subsection{Matching a request with a title}\label{sec:match}
+
+\paragraph{Notation.} $W$ is the list of synsets of the request. A title $f$ has three parts of the profile:
+$P_\text{theme}(f)$, $P_\text{intro}(f)$, $P_\text{plot}(f)$, each a set of synsets.
+
+\paragraph{Step 1: similarity of two synsets.} The number $\operatorname{sim}(a,b)\in[0,1]$ says how close $a$ and $b$ are.
+There are two cases, by the part of speech. Two synsets of different parts of speech have $\operatorname{sim}=0$.
+
+\emph{Nouns and verbs} (both the same part of speech):
+\[
+\operatorname{sim}(a,b)=
+\begin{cases}
+1 & a=b,\\[2pt]
+\max\bigl(L(a,b),\ M(a,b)\bigr) & a\ne b,
+\end{cases}
+\]
+\[
+L(a,b)=\begin{cases}\operatorname{Lin}(a,b) & \text{if }\operatorname{Lin}(a,b)\ge\tau,\\ 0 & \text{otherwise,}\end{cases}
+\]
+\[
+M(a,b)=\begin{cases}\mu & \text{if } a,b \text{ are nouns and one is a part of the other,}\\ 0 & \text{otherwise.}\end{cases}
+\]
+$\operatorname{Lin}$ is the Lin similarity (from 0 to 1, computed with the Brown corpus), and $\tau$ is its threshold.
+$M$ is the score of a part and its whole (WordNet meronyms and holonyms: \emph{wheel} is a part of \emph{wheeled vehicle}).
+\textbf{If a pair is both close by Lin and a part and a whole, the bigger score is taken.}
+
+\emph{Adjectives.} Adjectives have no hierarchy, so Lin cannot be computed for them. Instead:
+\[
+\operatorname{sim}(a,b)=
+\begin{cases}
+1 & a=b,\\[2pt]
+\sigma & a\ne b \text{ and they are ``similar to'' each other},\\[2pt]
+0 & \text{otherwise.}
+\end{cases}
+\]
+``Similar to'' is a link inside WordNet between adjectives of close meaning (\emph{dark} and \emph{dim}, \emph{amusing} and \emph{humorous}).
+
+\paragraph{Step 2: coverage of one part.} For each synset of the request we take its best match in the part,
+and average over the request:
+\[
+C_k(W,f)=\frac{1}{|W|}\sum_{w\in W}\ \max_{s\in P_k(f)}\operatorname{sim}(w,s),
+\qquad k\in\{\text{theme},\text{intro},\text{plot}\}.
+\]
+It is 1 if every word of the request has the same synset in the part, and 0 if none has a close one.
+
+\paragraph{Step 3: score of the title.} Let $K(f)$ be the parts of $f$ that are not empty.
+The score is the weighted average of their coverages:
+\[
+S(W,f)=\frac{\sum_{k\in K(f)}\lambda_k\,C_k(W,f)}{\sum_{k\in K(f)}\lambda_k},
+\qquad \lambda_k\ \text{is the weight of the part } k.
+\]
+The weights $\lambda_\text{theme},\lambda_\text{intro},\lambda_\text{plot}$ say how much each part gives to the score.
+If a part is empty (a series without a plot), it is left out and the other weights are divided by their sum,
+so the title is not punished for it.
+
+The titles are sorted by $S(W,f)$ and the best ones are shown.
+
+\subsection{Taste of the user}\label{sec:taste}
+
+Every user has titles they like and titles they dislike. We want to describe their taste in the same way as a request: by a list of synsets.
+The taste of a user $u$ is built from their own titles and from the titles of the users they trust (their friends, Section~\ref{sec:trust}).
+
+\paragraph{Step 1: collect synsets.} We take the titles that $u$ and their friends like and count how many times every synset
+occurs in their profiles. The titles of a friend count as much as $u$ trusts the friend: a title of $u$ counts with weight 1,
+a title of a friend $v$ counts with weight $t(u,v)$.
+
+\paragraph{Step 2: keep the main ones.} The $n=150$ synsets with the biggest total weight are the profile of what $u$ likes.
+We do the same with the disliked titles and get the profile of what $u$ dislikes.
+
+\paragraph{Step 3: score a title.} Each of the two profiles is used like a request in Section~\ref{sec:match}.
+For a title $f$ we get two numbers:
+\[
+S_\text{like}(u,f)=S(\text{profile of likes},f),\qquad S_\text{dislike}(u,f)=S(\text{profile of dislikes},f).
+\]
+The first is high if $f$ looks like what $u$ likes, and the second if it looks like what $u$ dislikes.
+
+\subsection{Trust and friends}\label{sec:trust}
+
+Users and titles are connected in a graph: $u\xrightarrow{\text{likes}}f$ and $u\xrightarrow{\text{dislikes}}f$,
+and every title is connected to its genres from Wikidata, $f\xrightarrow{\text{genre}}g$. The trust is computed from the paths $u\to f\to g$.
+
+\paragraph{Step 1: genres of a user.} For every genre $g$ the user $u$ gets a number
+\[
+x_u(g)=\#\{\text{liked titles of genre } g\}-\#\{\text{disliked titles of genre } g\}.
+\]
+
+\paragraph{Step 2: trust.} The trust of $u$ in $v$ is the cosine of their genre vectors, and not below 0:
+\[
+t(u,v)=\max\Bigl(0,\ \frac{\sum_g x_u(g)\,x_v(g)}{\sqrt{\sum_g x_u(g)^2}\ \sqrt{\sum_g x_v(g)^2}}\Bigr).
+\]
+It is 1 for the same taste, and 0 if the genres are opposite or have nothing in common.
+The users do not need to have rated the same titles.
+
+\paragraph{Step 3: friends.} $F(u)$ are the at most 3 users with the biggest trust $t(u,v)$, and only if $t(u,v)\ge 0.1$. These two numbers are fixed and not tuned.
+
+\subsection{Final score}\label{sec:final}
+
+\begin{tcolorbox}[colback=yellow!8,colframe=orange!60!black,boxrule=0.8pt,arc=2pt,title={\bfseries Final score of a title $f$ for the user $u$ and the request $W$}]
+\[
+\operatorname{Score}(u,f)\;=\;\alpha\cdot S(W,f)\;+\;\beta\cdot S_\text{like}(u,f)\;-\;\gamma\cdot S_\text{dislike}(u,f)
+\]
+\begin{itemize}
+  \item $S(W,f)$ \emph{(weight $\alpha$)}: how well the title fits the request.
+        The meanings of the request are looked for in the theme, intro and plot of the title;
+        the parts count with the weights $\lambda_k$ (Section~\ref{sec:match}).
+  \item $S_\text{like}(u,f)$ \emph{(weight $\beta$)}: how much the title looks like what the user likes.
+        It is the same score $S$, where the request is replaced by the $n$ most important meanings of the titles
+        liked by $u$ and by their friends, a friend counting as much as $u$ trusts them (Section~\ref{sec:taste}).
+  \item $S_\text{dislike}(u,f)$ \emph{(weight $\gamma$, subtracted)}: how much the title looks like what the user dislikes,
+        computed in the same way from the disliked titles. The more it does, the lower the final score.
+\end{itemize}
+\end{tcolorbox}
+
+\section{Hyperparameter selection}
+
+\begin{table}[h]
+\centering
+\small
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\begin{tabular}{@{}cp{5.4cm}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\tau$ & minimal Lin similarity of nouns and verbs \\
+$\sigma$ & score of similar adjectives \\
+$\mu$ & score of a part and its whole \\
+$\lambda_\text{theme}$ & weight of the theme \\
+$\lambda_\text{intro}$ & weight of the intro \\
+$\lambda_\text{plot}$ & weight of the plot \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Parameters tuned on the test requests}\label{tab:tuned-requests}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\begin{tabular}{@{}cp{5.4cm}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\alpha$ & weight of the request \\
+$\beta$ & weight of the liked titles \\
+$\gamma$ & weight of the disliked titles (subtracted) \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Parameters set by the user}\label{tab:tuned-users}
+\end{minipage}
+\end{table}
+
+\subsection{Part 1: random search}
+
+The parameters of Table~\ref{tab:tuned-requests} are selected on 300 test requests. Each request is a description of a title
+and has the title that must be found. The requests were generated with Claude Sonnet 5.5. The quality is the mean reciprocal rank over the first 20 recommendations:
+\[
+\text{MRR}=\frac{1}{N}\sum_{i=1}^{N}\frac{1}{r_i},
+\]
+where $r_i$ is the place of the right title for the request $i$, and $1/r_i=0$ if it is not in the top 20.
+
+We try 2000 random configurations. Every configuration has its own seed, and the parameters are drawn from it:
+$\tau$ uniformly from $[0.6,\,1]$, $\sigma$ and $\mu$ uniformly from $[0,\,1]$, and the weights
+$\lambda_\text{theme},\lambda_\text{intro},\lambda_\text{plot}$ as three uniform numbers divided by their sum.
+The other parameters (30 synsets in a part, 5\% for a common synset) are fixed,
+because changing them would require building the profiles of all titles again, which takes about five minutes for every value.
+For each configuration the MRR is written to a file, and the configuration with the biggest MRR is taken.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & $\tau$ & $\sigma$ & $\mu$ & $\lambda_\text{theme}$ & $\lambda_\text{intro}$ & $\lambda_\text{plot}$ & MRR \\
+\midrule
+Initial  & 0.900 & 0.500 & 0.500 & 0.250 & 0.250 & 0.500 & 0.656 \\
+Selected & 0.956 & 0.066 & 0.066 & 0.281 & 0.290 & 0.429 & 0.684 \\
+\bottomrule
+\end{tabular}
+\caption{The parameters before and after the search}\label{tab:selected}
+\end{table}
+
+The best of the 2000 configurations has MRR 0.685; with its parameters rounded to three digits, as in the table, the MRR is 0.684.
+
+\paragraph{Interpretation.} All 20 best configurations have $\tau>0.91$, which suggests that only nearly identical meanings
+should count as a match, and looser ones add noise.
+Among them $\sigma$ and $\mu$ range from almost 0 to almost 1 with the same MRR, so these two parameters hardly matter.
+The three weights of the parts are close to each other, and the plot has the biggest one.
+The gain over the initial parameters is small: from 0.656 to 0.684.
+The MRR is measured on the same requests that were used to choose the parameters, so it is slightly optimistic.
+
+\subsection{Part 2: weights of the final score}
+
+The weights $\alpha,\beta,\gamma$ of Table~\ref{tab:tuned-users} cannot be measured with the test requests,
+because a request has no user. They depend on what the user wants: to follow the request closely,
+or to get titles close to their taste. So they are not tuned: the user sets them in the application
+with one slider with two handles, which splits 100\% into $\alpha$, $\beta$ and $\gamma$.
+
+The default is $\alpha=0.3$, $\beta=0.5$, $\gamma=0.2$. We first tried $\alpha=0.6$, $\beta=0.3$, $\gamma=0.1$,
+but then the request decided almost everything, and users with very different tastes got nearly the same titles.
+The size of the taste profile, $n=150$, is fixed.
+
+\section{Application}\label{sec:app}
+
+The application is written with Streamlit (Figure~\ref{fig:own}).
+On the left the user writes a request, moves the slider of the weights $\alpha,\beta,\gamma$
+and turns the titles of trusted friends on or off.
+On the right two users are shown side by side: their friends with the trust values
+and the 5 best titles for the same request, with the score, the type, the year and the genres.
+A table at the bottom shows the trust between all users.
+
+\paragraph{Own taste.} Figure~\ref{fig:own} shows the request \emph{``a story about monsters''}
+for \emph{Animation Fan} and \emph{Horror Fan}.
+The first gets animated and family titles (\emph{Hotel Transylvania}, \emph{Minions \& Monsters}),
+the second horror and science fiction (\emph{The Cabin in the Woods}, \emph{Silent Hill}, \emph{The Mist}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../screens/own_preferences.png}
+\caption{The same request for \emph{Animation Fan} and \emph{Horror Fan}.}
+\label{fig:own}
+\end{figure}
+
+\paragraph{Trust.} Figures~\ref{fig:trust-on} and~\ref{fig:trust-off} show the request
+\emph{``a story about a journey and a mysterious creature''} for the two new users, with and without friends.
+\emph{New User: Horror \& Sci-Fi} trusts \emph{Sci-Fi Fan} (0.65), \emph{Action \& War Fan} (0.57) and \emph{Horror Fan} (0.56).
+Without friends, their 4 rated titles are too few: the list has \emph{Toy Story}, \emph{Pet Sematary} and \emph{Alien 3}.
+With friends, these are replaced by \emph{Prometheus}, \emph{Interstellar} and \emph{Terminator 2: Judgment Day},
+which fit the taste of the friends.
+In the same way \emph{New User: Animation}, who trusts \emph{Animation Fan} (0.79), gets
+\emph{Tangled}, \emph{Lady and the Tramp} and \emph{Toy Story} only with friends.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../screens/trust_on.png}
+\caption{The two new users with the titles of trusted friends.}
+\label{fig:trust-on}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../screens/trust_off.png}
+\caption{The same request without friends: only the user's own 4 titles are used.}
+\label{fig:trust-off}
+\end{figure}
+
+\section{Limitations}
+
+\textbf{Most of the Wikidata data is not used.} For every title we also downloaded the cast, director,
+screenwriter, composer, year, country, language and production company. But the method is built on
+WordNet and NLTK, which work with common words, not with names: WordNet does not know actors or directors,
+and names are skipped when a text is processed. So the profiles rely only on the theme, the intro and the plot,
+and a request like \emph{``a film with Tom Hanks''} cannot be answered.
+
+\clearpage
+\appendix
+\section{Example: the profile of \emph{No Country for Old Men} (2007)}
+\label{app:example}
+
+\tcbset{stepbox/.style={colback=blue!4,colframe=blue!45!black,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  coltitle=black,colbacktitle=blue!15,fonttitle=\bfseries\small,fontupper=\small,before skip=0pt,after skip=0pt}}
+\newcommand{\flowarrow}{\par\vspace{1pt}\centerline{\color{blue!50!black}\Large$\Downarrow$}\vspace{1pt}}
+
+\subsection*{Theme}
+\begin{tcolorbox}[stepbox,title={Text}]
+19 names from Wikidata: genres, places (\emph{Texas}, \emph{Mexico}), periods (\emph{1980s}, \emph{20th century}).
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 1--2 \textperiodcentered\ Names $\to$ synsets}]
+Each name, without \emph{film}, becomes the longest synsets WordNet knows:\par\smallskip
+\emph{psychological thriller film} $\to$ \syn{psychological.s.01}, \syn{thriller.n.01}\\
+\emph{suspense film} $\to$ \syn{suspense.n.01}\\
+\emph{crime drama film} $\to$ \syn{crime.n.01}, \syn{play.n.01}\\
+\emph{mystery film} $\to$ \syn{mystery.n.01}\\
+\emph{drama film} $\to$ \syn{play.n.01}\\
+\emph{Western film} $\to$ \syn{western.a.01}\\
+\emph{action film} $\to$ \syn{action.n.01}\\
+\emph{crime thriller film} $\to$ \syn{crime.n.01}, \syn{thriller.n.01}\\
+\emph{neo-noir} $\to$ \textit{no synset}\\
+\emph{thriller film} $\to$ \syn{thriller.n.01}\\
+\emph{adventure film} $\to$ \syn{adventure.n.01}\\
+\emph{psychological drama film} $\to$ \syn{psychological.s.01}, \syn{play.n.01}\\
+\emph{gangster film} $\to$ \syn{gangster.n.01}\\
+\emph{contemporary Western film} $\to$ \syn{contemporary.s.01}, \syn{western.a.01}\\
+\emph{crime film} $\to$ \syn{crime.n.01}\\
+\emph{Texas} $\to$ \syn{texas.n.01}\\
+\emph{Mexico} $\to$ \syn{mexico.n.01}\\
+\emph{1980s} $\to$ \textit{no synset}\\
+\emph{20th century} $\to$ \syn{century.n.01}
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 3 \textperiodcentered\ Drop too common}]
+Not applied to the theme.
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 4 \textperiodcentered\ Keep the 30 most frequent}]
+Only 14 synsets, fewer than 30: all are kept, the most frequent first.
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Profile (14)}]
+\syn{thriller.n.01}, \syn{crime.n.01}, \syn{play.n.01}, \syn{psychological.s.01}, \syn{western.a.01}, \syn{suspense.n.01}, \syn{mystery.n.01}, \syn{action.n.01}, \syn{adventure.n.01}, \syn{gangster.n.01}, \syn{contemporary.s.01}, \syn{texas.n.01}, \syn{mexico.n.01}, \syn{century.n.01}
+\end{tcolorbox}
+
+\newpage
+\subsection*{Intro}
+\begin{tcolorbox}[stepbox,title={Text}]
+397 words: ``\ldots a 2007 American neo-Western crime thriller film written, directed, produced, and edited by Joel and Ethan Coen \ldots set in the desert landscape of 1980 West Texas \ldots''
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 1 \textperiodcentered\ Useful words}]
+102 words: \emph{american}, \emph{crime}, \emph{thriller}, \emph{write}, \emph{direct}, \emph{produce}, \emph{edit}, \emph{base}, \emph{novel}, \emph{star}, \ldots
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 2 \textperiodcentered\ Words $\to$ synsets}]
+87 different synsets, for example:\par\smallskip
+\emph{base} $\to$ \syn{establish.v.08}\\
+\emph{set} $\to$ \syn{put.v.01}\\
+\emph{theme} $\to$ \syn{subject.n.01}\\
+\emph{fate} $\to$ \syn{destiny.n.01}\\
+\emph{explore} $\to$ \syn{research.v.02}
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 3 \textperiodcentered\ Drop the too common ones}]
+55 synsets are in more than 5\% of the titles and are dropped: \syn{direct.v.01}, \syn{state.v.01}, \syn{star.v.01}, \syn{write.v.01}, \syn{become.v.01}, \ldots\par 32 synsets are left.
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 4 \textperiodcentered\ Keep the 30 most frequent}]
+The most frequent in this text come first.\par Cut by the limit: \syn{hell.n.01}, \syn{preservation.n.01}, \ldots
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Profile (30)}]
+\syn{desert.n.01}, \syn{western.a.01}, \syn{edit.v.01}, \syn{landscape.n.01}, \syn{revisit.v.01}, \syn{destiny.n.01}, \syn{conscience.n.01}, \syn{circumstance.n.01}, \syn{veteran.n.01}, \syn{welder.n.01}, \syn{stumble.v.01}, \syn{sum.n.01}, \syn{gunman.n.01}, \syn{sheriff.n.01}, \syn{bounty.n.01}, \syn{hunter.n.01}, \syn{competition.n.01}, \syn{award.v.01}, \syn{list.v.01}, \syn{dance.v.01}, \syn{wolf.n.01}, \syn{respect.n.01}, \syn{magnum.n.01}, \syn{musical\_composition.n.01}, \syn{technical.a.01}, \syn{feel.n.01}, \syn{classicism.n.01}, \syn{match.v.01}, \syn{extremum.n.02}, \syn{entertaining.s.01}
+\end{tcolorbox}
+
+\newpage
+\subsection*{Plot}
+\begin{tcolorbox}[stepbox,title={Text}]
+745 words: ``In 1980, hitman Anton Chigurh is arrested in Texas. He escapes by strangling the sheriff's deputy \ldots drugs in a truck, and a briefcase containing \$2 million \ldots''
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 1 \textperiodcentered\ Useful words}]
+315 words: \emph{hitman}, \emph{arrest}, \emph{escape}, \emph{strangle}, \emph{sheriff}, \emph{deputy}, \emph{death}, \emph{steal}, \emph{car}, \emph{kill}, \ldots
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 2 \textperiodcentered\ Words $\to$ synsets}]
+201 different synsets, for example:\par\smallskip
+\emph{arrest} $\to$ \syn{collar.v.01}\\
+\emph{bolt} $\to$ \syn{thunderbolt.n.01}\\
+\emph{call} $\to$ \syn{name.v.01}\\
+\emph{toss} $\to$ \syn{flip.n.04}\\
+\emph{go} $\to$ \syn{travel.v.01}
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 3 \textperiodcentered\ Drop the too common ones}]
+118 synsets are in more than 5\% of the titles and are dropped: \syn{take.v.01}, \syn{travel.v.01}, \syn{find.v.01}, \syn{leave.v.01}, \syn{state.v.01}, \ldots\par 83 synsets are left.
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,title={Step 4 \textperiodcentered\ Keep the 30 most frequent}]
+The most frequent in this text come first.\par Cut by the limit: \syn{ridge.n.01}, \syn{arm.v.01}, \syn{dive.v.01}, \syn{river.n.01}, \ldots
+\end{tcolorbox}
+\flowarrow
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Profile (30)}]
+\syn{motel.n.01}, \syn{briefcase.n.01}, \syn{duct.n.01}, \syn{thunderbolt.n.01}, \syn{pistol.n.01}, \syn{coin.n.01}, \syn{flip.n.04}, \syn{hurt.s.01}, \syn{blow.v.01}, \syn{lock.n.01}, \syn{air.n.01}, \syn{boot.n.01}, \syn{device.n.01}, \syn{mexican.a.01}, \syn{destiny.n.01}, \syn{retire.v.01}, \syn{strangle.v.01}, \syn{sheriff.n.01}, \syn{deputy.n.01}, \syn{captive.s.01}, \syn{spar.v.01}, \syn{gas.n.01}, \syn{hunt.v.01}, \syn{pronghorn.n.01}, \syn{desert.n.01}, \syn{aftermath.n.01}, \syn{incorrect.a.01}, \syn{cash.n.01}, \syn{guilty.a.01}, \syn{dead.n.01}
+\end{tcolorbox}
+
+
+\newpage
+\section{Examples of final profiles}
+\label{app:profiles}
+
+\subsection*{\emph{The Shining} (1980)}
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Theme (14)}]
+\syn{horror.n.01}, \syn{psychological.s.01}, \syn{thriller.n.01}, \syn{play.n.01}, \syn{supernatural.a.01}, \syn{suspense.n.01}, \syn{mystery.n.01}, \syn{ghost.n.01}, \syn{alcoholism.n.01}, \syn{social.a.01}, \syn{isolation.n.01}, \syn{colorado.n.01}, \syn{hotel.n.01}, \syn{mountain.n.01}
+\end{tcolorbox}
+
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Intro (28)}]
+\syn{descent.n.01}, \syn{insanity.n.01}, \syn{alcoholic.a.01}, \syn{aspirant.s.01}, \syn{novelist.n.01}, \syn{winter.n.01}, \syn{caretaker.n.01}, \syn{mountain.n.01}, \syn{resort.n.01}, \syn{clairvoyant.s.01}, \syn{exhaustion.n.01}, \syn{saddle\_horse.n.01}, \syn{advanced.s.03}, \syn{expression.n.01}, \syn{feel.n.01}, \syn{preceding.a.01}, \syn{cut.n.01}, \syn{minute.n.01}, \syn{chemical\_reaction.n.01}, \syn{deviation.n.01}, \syn{faithful.a.01}, \syn{controversial.a.01}, \syn{latter.n.01}, \syn{revoke.v.02}, \syn{alleged.s.01}, \syn{treatment.n.01}, \syn{reappraise.v.01}, \syn{preservation.n.01}
+\end{tcolorbox}
+
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Plot (30)}]
+\syn{bathroom.n.01}, \syn{maze.n.01}, \syn{caretaker.n.01}, \syn{winter.n.01}, \syn{foreboding.n.01}, \syn{ballroom.n.01}, \syn{ghost.n.01}, \syn{red.s.01}, \syn{ax.n.01}, \syn{distant.s.03}, \syn{decade.n.01}, \syn{seizure.n.01}, \syn{past.a.01}, \syn{dislocate.v.01}, \syn{shoulder.n.01}, \syn{bibulous.s.01}, \syn{fury.n.01}, \syn{sober.v.01}, \syn{seasonal.a.01}, \syn{chef.n.01}, \syn{telepathic.s.01}, \syn{grandma.n.01}, \syn{shining.n.01}, \syn{radiance.n.02}, \syn{residual.a.01}, \syn{unpleasant.a.01}, \syn{base\_on\_balls.n.01}, \syn{frighten.v.01}, \syn{mental.a.01}, \syn{health.n.01}
+\end{tcolorbox}
+
+\subsection*{\emph{Coraline} (2009)}
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Theme (10)}]
+\syn{fantasy.n.01}, \syn{family.n.01}, \syn{cinematic.a.01}, \syn{fairytale.n.01}, \syn{horror.n.01}, \syn{thriller.n.01}, \syn{ghost.n.01}, \syn{dark.n.01}, \syn{oregon.n.01}, \syn{universe.n.01}
+\end{tcolorbox}
+
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Intro (25)}]
+\syn{novelette.n.01}, \syn{animation.n.01}, \syn{gesture.n.02}, \syn{dark.a.01}, \syn{fantasy.n.01}, \syn{fan.v.01}, \syn{idealized.s.01}, \syn{surrogate.n.01}, \syn{dark.n.01}, \syn{fan.n.01}, \syn{direct.a.01}, \syn{expand.v.01}, \syn{design.n.01}, \syn{japanese.a.01}, \syn{illustrator.n.01}, \syn{artist.n.01}, \syn{influence.n.01}, \syn{color.n.01}, \syn{palette.n.01}, \syn{muffle.v.02}, \syn{alternate.s.01}, \syn{warehouse.n.01}, \syn{widespread.s.01}, \syn{sum.n.05}, \syn{ten.n.01}
+\end{tcolorbox}
+
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Plot (30)}]
+\syn{ghost.n.01}, \syn{cat.n.01}, \syn{well.n.01}, \syn{doll.n.01}, \syn{great-aunt.n.01}, \syn{button.n.01}, \syn{brick.n.01}, \syn{key.n.01}, \syn{sew.v.01}, \syn{adder.n.01}, \syn{victorian.a.01}, \syn{landlady.n.01}, \syn{grandson.n.01}, \syn{resemble.v.01}, \syn{busy.a.01}, \syn{entertain.v.01}, \syn{unbarred.s.01}, \syn{tunnel.n.01}, \syn{lavish.s.01}, \syn{delightful.s.01}, \syn{tell.v.03}, \syn{bizarre.s.01}, \syn{russian.a.01}, \syn{mouse.n.01}, \syn{circus.n.01}, \syn{retire.v.01}, \syn{burlesque.n.01}, \syn{actress.n.01}, \syn{at\_hand.s.02}, \syn{danger.n.01}
+\end{tcolorbox}
+
+\subsection*{\emph{Breaking Bad} (series)}
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Theme (12)}]
+\syn{play.n.01}, \syn{black\_comedy.n.01}, \syn{thriller.n.01}, \syn{contemporary.s.01}, \syn{western.a.01}, \syn{crime.n.01}, \syn{drug\_traffic.n.01}, \syn{family.n.01}, \syn{arroyo.n.01}, \syn{lane.n.01}, \syn{new\_mexico.n.01}, \syn{albuquerque.n.01}
+\end{tcolorbox}
+
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Intro (21)}]
+\syn{chemistry.n.01}, \syn{diagnose.v.01}, \syn{lung.n.01}, \syn{cancer.n.01}, \syn{methamphetamine.n.01}, \syn{fifth.n.01}, \syn{widespread.s.01}, \syn{modest.a.01}, \syn{increase.v.01}, \syn{available.a.01}, \syn{rise.v.01}, \syn{one-half.n.01}, \syn{finale.n.01}, \syn{cable.n.01}, \syn{era.n.01}, \syn{decision.n.02}, \syn{retrospective.a.01}, \syn{ranking.n.01}, \syn{rise.n.01}, \syn{focus\_on.v.01}, \syn{debut.v.01}
+\end{tcolorbox}
+
+\begin{tcolorbox}[stepbox,colback=green!8,colframe=green!40!black,colbacktitle=green!20,title={Plot (20)}]
+\syn{methamphetamine.n.01}, \syn{trade.n.01}, \syn{chemistry.n.01}, \syn{wash.n.01}, \syn{employee.n.01}, \syn{diagnose.v.01}, \syn{lung.n.01}, \syn{cancer.n.01}, \syn{rolled.s.02}, \syn{lab.n.01}, \syn{expand.v.01}, \syn{pure.a.01}, \syn{blue.s.01}, \syn{engagement.n.07}, \syn{conflict.n.01}, \syn{regional.a.01}, \syn{distributor.n.01}, \syn{mexican.a.01}, \syn{trust.n.04}, \syn{hazard.n.01}
+\end{tcolorbox}
+
+\end{document}
