@@ -9,12 +9,10 @@ from urllib3.util.retry import Retry
 ENDPOINT = "https://query.wikidata.org/sparql"
 QUERIES = Path(__file__).parent / "queries"
 
-# Wikimedia asks every program to say what it is.
 USER_AGENT = "movies-recommender (university project)"
 ATTEMPTS = 5
 
-# One session for all queries: it reuses the connection and retries when the
-# server is busy (429, 5xx) or does not answer, waiting 5, 10, 20... seconds.
+# Retries when the server is busy, waiting 5, 10, 20... seconds.
 _session = requests.Session()
 _session.headers["User-Agent"] = USER_AGENT
 _session.mount("https://", HTTPAdapter(max_retries=Retry(
@@ -46,7 +44,6 @@ def construct(query: str) -> Graph:
 
 
 def _send(query: str, accept: str) -> requests.Response:
-    """Send the query. If the server is busy, requests waits and tries again."""
     response = _session.post(
         ENDPOINT, data={"query": query}, headers={"Accept": accept}, timeout=90
     )

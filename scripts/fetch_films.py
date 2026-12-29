@@ -13,7 +13,7 @@ from data import wikidata_client as wikidata
 
 FILMS_PER_QUERY = 50
 SAVE_EVERY = 10
-TYPES = " ".join(config.FILM_TYPES_TO_DOWNLOAD)
+TYPES = " ".join(config.FILM_TYPE_NAMES)
 
 
 def main() -> None:

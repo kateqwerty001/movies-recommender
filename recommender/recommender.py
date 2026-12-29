@@ -1,22 +1,23 @@
-"""Finds the films that fit the description of the user."""
+"""Film profiles and how well a film fits a list of meanings."""
 import json
 from dataclasses import dataclass
 from functools import lru_cache
 
+import numpy as np
 from nltk.corpus.reader.wordnet import Synset
 
 import config
-from text_analysis import keywords
-from wordnet import similarity, synset_by_name, synsets_of
+from wordnet import similarity, synset_by_name
 
 
 @dataclass
 class Film:
+    id: str
     name: str
     year: int | None
-    kind: str                      # film, animated film or television series
+    kind: str
     genres: list[str]
-    parts: dict                    # {"theme": {synsets}, "intro": {...}, "plot": {...}}
+    parts: dict[str, frozenset[Synset]]
 
 
 @dataclass
@@ -30,10 +31,10 @@ def load_films() -> list[Film]:
     """Reads the profiles of all the films (once)."""
     synsets = {}
     films = []
-    for profile in json.load(open(config.PROFILES_JSON_FILE)).values():
+    for id, profile in json.load(open(config.PROFILES_JSON_FILE)).items():
         parts = {part: frozenset(synsets.setdefault(name, synset_by_name(name)) for name in profile[part])
                  for part in config.PROFILE_PART_WEIGHTS}
-        films.append(Film(profile["name"], profile["year"], profile["kind"], profile["genres"], parts))
+        films.append(Film(id, profile["name"], profile["year"], profile["kind"], profile["genres"], parts))
     return films
 
 
@@ -44,35 +45,52 @@ def vocabulary() -> frozenset[Synset]:
 
 
 @lru_cache(maxsize=None)
-def neighbours(synset: Synset) -> dict[Synset, float]:
-    """The meanings of the profiles that count as a match for this one, with their similarity."""
-    return {other: found for other in vocabulary() if (found := similarity(synset, other)) > 0}
+def neighbours(synset: Synset) -> list[tuple[Synset, float]]:
+    """The meanings of the profiles similar to this one, the most similar last."""
+    found = [(other, similarity(synset, other)) for other in vocabulary()]
+    return sorted([pair for pair in found if pair[1] > 0], key=lambda pair: pair[1])
 
 
-def covers(wanted: list[Synset], film_part: frozenset[Synset]) -> float:
-    """How well the part of the film covers the meanings: the mean of the best match for each of them."""
-    total = 0.0
-    for synset in wanted:
-        near = neighbours(synset)
-        total += max((near[other] for other in film_part & near.keys()), default=0.0)
-    return total / len(wanted)
+@lru_cache(maxsize=1)
+def films_with() -> dict[str, dict[Synset, np.ndarray]]:
+    """For every part (theme, intro, plot): every meaning -> the numbers of the films that have it in this part."""
+    found = {part: {} for part in config.PROFILE_PART_WEIGHTS}
+    for number, film in enumerate(load_films()):
+        for part, synsets in film.parts.items():
+            for synset in synsets:
+                found[part].setdefault(synset, []).append(number)
+    return {part: {synset: np.array(numbers) for synset, numbers in synsets.items()} for part, synsets in found.items()}
 
 
-def score(wanted: list[Synset], film: Film) -> float:
-    """The weighted mean of how well the theme, the introduction and the plot of the film cover the meanings.
+@lru_cache(maxsize=1)
+def non_empty_parts() -> dict[str, np.ndarray]:
+    """For every part: for every film, whether the film has this part (a series may have no plot)."""
+    return {part: np.array([bool(film.parts[part]) for film in load_films()]) for part in config.PROFILE_PART_WEIGHTS}
 
-    A part that is empty (a film without a plot) is left out, so the film is not punished for it.
+
+@lru_cache(maxsize=128)
+def scores_of(wanted: tuple[Synset, ...]) -> np.ndarray:
+    """The score of every film (in the order of load_films) for the meanings.
+
+    For a part of a film: the mean over the meanings of the best match in the part.
+    The score is the weighted mean of the parts; a part that is empty is left out, so the film is not punished for it.
     """
-    weights = {part: weight for part, weight in config.PROFILE_PART_WEIGHTS.items() if film.parts[part]}
-    if not weights:
-        return 0.0
-    return sum(weight * covers(wanted, film.parts[part]) for part, weight in weights.items()) / sum(weights.values())
-
-
-def recommend(description: str, count: int = config.NUMBER_OF_RECOMMENDATIONS) -> list[Recommendation]:
-    """The films that fit the description best, the best first. Nothing if no word of it is known."""
-    wanted = synsets_of(keywords(description))
+    films_count = len(load_films())
     if not wanted:
-        return []
-    scored = sorted((Recommendation(film, score(wanted, film)) for film in load_films()), key=lambda found: -found.score)
-    return [found for found in scored[:count] if found.score > 0]
+        return np.zeros(films_count)
+    covers = {part: np.zeros(films_count) for part in config.PROFILE_PART_WEIGHTS}
+    for synset in wanted:
+        for part in covers:
+            best = np.zeros(films_count)
+            for other, value in neighbours(synset):
+                if other in films_with()[part]:
+                    best[films_with()[part][other]] = value
+            covers[part] += best / len(wanted)
+    weights = {part: weight * non_empty_parts()[part] for part, weight in config.PROFILE_PART_WEIGHTS.items()}
+    return sum(weights[part] * covers[part] for part in covers) / np.maximum(sum(weights.values()), 1e-9)
+
+
+def top(scores: np.ndarray, count: int, skip: set[str] = frozenset()) -> list[Recommendation]:
+    """The `count` films with the biggest score (above 0), without the films of `skip` (ids)."""
+    found = [Recommendation(film, value) for film, value in zip(load_films(), scores) if film.id not in skip]
+    return [one for one in sorted(found, key=lambda one: -one.score)[:count] if one.score > 0]

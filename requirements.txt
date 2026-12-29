@@ -2,3 +2,4 @@ streamlit>=1.40
 rdflib>=7.0
 requests>=2.31
 nltk>=3.9
+numpy>=1.26

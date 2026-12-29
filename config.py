@@ -4,7 +4,6 @@ from pathlib import Path
 # --- Which films to download from Wikidata ---------------------------------
 
 FILM_TYPE_NAMES = {"wd:Q11424": "film", "wd:Q202866": "animated film", "wd:Q5398426": "television series"}
-FILM_TYPES_TO_DOWNLOAD = list(FILM_TYPE_NAMES)
 MAX_FILMS_TO_DOWNLOAD = 10_000
 
 # --- Which properties to download ------------------------------------------
@@ -26,8 +25,7 @@ PEOPLE_PROPERTIES = {
     "composer": "wdt:P86",
 }
 
-# Actors are downloaded separately: only the CAST_MEMBERS_PER_FILM most popular ones per film
-# (by the number of site links of the actor).
+# Only the CAST_MEMBERS_PER_FILM most popular actors of a film are kept.
 CAST_PROPERTIES = {
     "cast member": "wdt:P161",
     "voice actor": "wdt:P725",
@@ -69,12 +67,23 @@ NAME_ENDINGS_TO_CUT = (" television series", " series", " films", " film")
 NUMBER_OF_RECOMMENDATIONS = 5
 PROFILE_PART_WEIGHTS = {"theme": 0.281, "intro": 0.290, "plot": 0.429}
 
+# --- Users ------------------------------------------------------------------
+
+SYNSETS_IN_USER_PROFILE = 150
+WEIGHT_OF_QUERY = 0.3
+WEIGHT_OF_LIKED_FILMS = 0.5
+WEIGHT_OF_DISLIKED_FILMS = 0.2
+MIN_TRUST_OF_FRIEND = 0.1
+MAX_FRIENDS = 3
+
 # --- Files -----------------------------------------------------------------
 
 STORAGE = Path(__file__).parent / "storage"
 FILMS_GRAPH_FILE = STORAGE / "films.ttl"
 FILMS_CSV_FILE = STORAGE / "films.csv"
 
-DESCRIPTIONS_GRAPH_FILE = STORAGE / "descriptions.ttl"    # Wikipedia introductions (ex:extract)
-OUR_NAMESPACE = "http://example.org/movies/"                  # our own properties, e.g. OUR_NAMESPACE + "extract"
+DESCRIPTIONS_GRAPH_FILE = STORAGE / "descriptions.ttl"
+OUR_NAMESPACE = "http://example.org/movies/"
 PROFILES_JSON_FILE = STORAGE / "profiles.json"
+USERS_NAMESPACE = "http://example.org/users/"
+USERS_GRAPH_FILE = STORAGE / "users.ttl"
