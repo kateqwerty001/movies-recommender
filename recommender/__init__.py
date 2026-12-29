@@ -1,2 +1,2 @@
-"""Recommender module: description of the user -> the films that fit it."""
+"""Recommender module: description -> the films that fit it."""
 from recommender.recommender import Recommendation, recommend

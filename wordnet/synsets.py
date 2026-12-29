@@ -27,6 +27,12 @@ def synsets_of(words: list[tuple[str, str]]) -> list[Synset]:
     return list(dict.fromkeys(synset for synset in synsets if synset))
 
 
+def parts_and_wholes(synset: Synset) -> set[Synset]:
+    """The parts of the meaning (wheel of a car) and the wholes it is a part of (car for a wheel)."""
+    return set(synset.part_meronyms() + synset.member_meronyms() + synset.substance_meronyms()
+               + synset.part_holonyms() + synset.member_holonyms() + synset.substance_holonyms())
+
+
 @lru_cache(maxsize=None)
 def similarity(first: Synset, second: Synset) -> float:
     """From 0 (nothing in common) to 1 (the same meaning)."""
@@ -37,12 +43,7 @@ def similarity(first: Synset, second: Synset) -> float:
         return config.SIMILARITY_OF_SIMILAR_ADJECTIVES if similar else 0.0
     if first.pos() != second.pos():
         return 0.0
-    score = max(0.0, first.lin_similarity(second, INFORMATION_CONTENT))
-    return score if score >= config.MIN_SIMILARITY_OF_NOUNS_AND_VERBS else 0.0
-
-
-def set_similarity(query: list[Synset], film: list[Synset]) -> float:
-    """How well the film covers the meanings of the query: the mean of the best match for each of them."""
-    if not query:
-        return 0.0
-    return sum(max((similarity(wanted, found) for found in film), default=0.0) for wanted in query) / len(query)
+    lin = max(0.0, first.lin_similarity(second, INFORMATION_CONTENT))
+    lin = lin if lin >= config.MIN_SIMILARITY_OF_NOUNS_AND_VERBS else 0.0
+    part_or_whole = config.SIMILARITY_OF_PART_AND_WHOLE if second in parts_and_wholes(first) else 0.0
+    return max(lin, part_or_whole)
